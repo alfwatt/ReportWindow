@@ -145,8 +145,8 @@
     }
 #endif
 
-    if ([[NSApp currentEvent] modifierFlags] & NSControlKeyMask) { // report a test error with recovery options
-        if ([[NSApp currentEvent] modifierFlags] & NSShiftKeyMask) { // report a recoverable error
+    if ([[NSApp currentEvent] modifierFlags] & NSEventModifierFlagControl) { // report a test error with recovery options
+        if ([[NSApp currentEvent] modifierFlags] & NSEventModifierFlagShift) { // report a recoverable error
             NSDictionary* recoveryInfo = @{
                 NSRecoveryAttempterErrorKey: self,
                 NSLocalizedDescriptionKey: @"Can you handle this error, man!?",
@@ -166,8 +166,8 @@
             [NSApp presentError:userReported];
         }
     }
-    else if (currentFlags & NSAlternateKeyMask) { // report an exception
-        if (currentFlags & NSShiftKeyMask) {
+    else if (currentFlags & NSEventModifierFlagOption) { // report an exception
+        if (currentFlags & NSEventModifierFlagShift) {
             [[ILExceptionRecovery testException] raise];
         }
         else {

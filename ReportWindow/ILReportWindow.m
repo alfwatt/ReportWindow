@@ -763,7 +763,7 @@ exit:
 #if IL_APP_KIT
         NSString* appName = [NSBundle.mainBundle.infoDictionary objectForKey:(NSString*)kCFBundleNameKey];
         NSAlert* plaintextAlert = NSAlert.new;
-        plaintextAlert.alertStyle = NSCriticalAlertStyle;
+        plaintextAlert.alertStyle = NSAlertStyleCritical;
         plaintextAlert.messageText = ILLocalizedString(ILReportWindowInsecureConnectionString);
         plaintextAlert.informativeText = [NSString stringWithFormat:ILLocalizedString(ILReportWindowInsecureConnectionInformationString), appName];
         [plaintextAlert addButtonWithTitle:ILLocalizedString(ILReportWindowSendString)];
@@ -860,7 +860,7 @@ exit:
     if (self.mode == ILReportWindowCrashMode) {
 #if IL_APP_KIT
         self.window.title = ILLocalizedString(ILReportWindowCrashReportString);
-        self.screenshots.state = NSOffState;
+        self.screenshots.state = NSControlStateValueOff;
         self.screenshots.enabled = NO;
 #endif
         self.send.title = ILLocalizedString(ILReportWindowSendString);
@@ -891,7 +891,7 @@ exit:
         self.send.title = ILLocalizedString(ILReportWindowRestartString);
         self.cancel.title = ILLocalizedString(ILReportWindowIgnoreString);
 #if IL_APP_KIT
-        self.screenshots.state = NSOnState;
+        self.screenshots.state = NSControlStateValueOn;
         self.screenshots.enabled = YES;
 #endif
     }
@@ -904,7 +904,7 @@ exit:
         self.send.title = ILLocalizedString(ILReportWindowRestartString);
         self.cancel.title = ILLocalizedString(ILReportWindowIgnoreString);
 #if IL_APP_KIT
-        self.screenshots.state = NSOnState;
+        self.screenshots.state = NSControlStateValueOn;
         self.screenshots.enabled = YES;
 #endif
     }
@@ -917,7 +917,7 @@ exit:
         self.send.title = ILLocalizedString(ILReportWindowReportString);
 #if IL_APP_KIT
         self.remember.hidden = YES; // automatic bug reporting *would* be an amazing feature though
-        self.screenshots.state = NSOffState;
+        self.screenshots.state = NSControlStateValueOff;
         self.screenshots.enabled = YES;
 #endif
     }
@@ -926,7 +926,7 @@ exit:
     // set the screenshots enabled based on app plist and user preference, show it as enabled
     if ([ILReportWindow isFeatureEnabled:ILReportWindowIncludeWindowScreenshotsKey]) {
         self.screenshots.enabled = YES;
-        self.screenshots.state = NSOnState;
+        self.screenshots.state = NSControlStateValueOn;
     }
 
     [self.progress startAnimation:self];
@@ -1052,14 +1052,14 @@ exit:
             // automatically submit if configured to do so
             if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowAutoSubmitKey]) {
 #if IL_APP_KIT
-                self.remember.state = NSOnState;
+                self.remember.state = NSControlStateValueOn;
 #endif
                 if (self.mode != ILReportWindowBugMode) { // present the window and send the report, showing them that we're doing it, they can canel and add comments
                     [self performSelector:@selector(onSend:) withObject:self afterDelay:0];
                 }
             }
 #if IL_APP_KIT
-            else self.remember.state = NSOffState;
+            else self.remember.state = NSControlStateValueOff;
 #endif
         }];
     }];
