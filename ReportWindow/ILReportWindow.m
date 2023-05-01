@@ -1320,14 +1320,8 @@ exit:
     
     if (connectionError) { // log it to the console
         NSLog(@"%@ connection to: %@ failed: %@", self.class, connection.currentRequest.URL, [ILReportWindow errorReport:connectionError]);
-<<<<<<< HEAD
-        NSDictionary* commentsAttributes = @{NSFontAttributeName: [ILFont fontWithName:@"Menlo" size:9]};
-        [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:@"\n\n- Error -\n\n" attributes:commentsAttributes]];
-        [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:[ILReportWindow errorReport:connectionError] attributes:commentsAttributes]];
-=======
         [self.comments.textStorage appendAttributedString:[[NSAttributedString alloc] initWithString:@"\n\n- Error -\n\n" attributes:ILReportWindow.commentsAttributes]];
         [self.comments.textStorage appendAttributedString:[[NSAttributedString alloc] initWithString:[ILReportWindow errorReport:connectionError] attributes:ILReportWindow.commentsAttributes]];
->>>>>>> NSURLConnection -> NSURLSession
     }
 }
 
