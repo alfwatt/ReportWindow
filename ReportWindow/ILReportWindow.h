@@ -1,31 +1,31 @@
 #import <KitBridge/KitBridge.h>
 
-#pragma mark - NSUserDefaults keys
+// MARK: - NSUserDefaults keys
 
-/* @const ILReportWindowAutoSubmitKey BOOL value, YES to send automatically, NO to prompt (default) */
+/// BOOL value, YES to send automatically, NO to prompt (default)
 extern NSString* const ILReportWindowAutoSubmitKey;
 
-/* @const ILReportWindowIgnoreKey BOOL value, YES to suppress dialog, NO to prompt (default) */
+/// BOOL value, YES to suppress dialog, NO to prompt (default)
 extern NSString* const ILReportWindowIgnoreKey;
 
-/* @const ILReportWindowUserFullNameKey the users full name as a single string */
+/// the users full name as a single string
 extern NSString* const ILReportWindowUserFullNameKey;
 
-/* @const ILReportWindowUserEmailKey if set the users default email address to include in reports */
+/// if set the users default email address to include in reports
 extern NSString* const ILReportWindowUserEmailKey;
 
-/* @const ILReportWindowSuppressDuplicatesKey BOOL: if set NO report all errors, YES suppress duplicates (default) */
+/// BOOL: if set NO report all errors, YES suppress duplicates (default)
 extern NSString* const ILReportWindowSuppressDuplicatesKey;
 
-/* @const ILReportWindowReportedSignaturesKey set of exception, error and crash signatures which we have already reported */
+/// set of exception, error and crash signatures which we have already reported
 extern NSString* const ILReportWindowReportedSignaturesKey;
 
-/* @const ILReportWindowDeleteSubmittedKey BOOL: if set YES will delete crash reports when sucessfully submitted or emailed */
+/// BOOL: if set YES will delete crash reports when sucessfully submitted or emailed
 extern NSString* const ILReportWindowDeleteSubmittedKey;
 
-#pragma mark - Info.plist keys
+// MARK: - Info.plist keys
 
-// One of theses keys must be define for the window to be presented
+// One of theses keys must be defined for the window to be presented
 // you may provide both (email will be backup if POST to URL fails)
 
 /* @const ILReportWindowSubmitURLKey if set in the bundle's info dictionary
@@ -46,31 +46,32 @@ extern NSString* const ILReportWindowSubmitEmailKey;
     will override the info plist entry.
 */
 
-/* @const ILReportWindowIncludeSyslogKey if set to YES then syslog messages with the applications bundle name in them are included */
+/// if set to YES then syslog messages with the applications bundle name in them are included
 extern NSString* const ILReportWindowIncludeSyslogKey;
 
-/* @const ILReportWindowIncludeDefaultsKey if set to YES then the applications preferences are included in the report */
+/// if set to YES then the applications preferences are included in the report
 extern NSString* const ILReportWindowIncludeDefaultsKey;
 
-/* @const ILReportWindowIncludeWindowScreenshotsKey if set to YES then screenshots of all open windows are included in exception and error reports */
+/// if set to YES then screenshots of all open windows are included in exception and error reports
 extern NSString* const ILReportWindowIncludeWindowScreenshotsKey;
 
-/* @const ILReportWindowAutoRestartSecondsKey if set overrades default of 60 before an automatic crash report will be submitted, and the window dismissed */
+/// if set overrades default of 60 before an automatic crash report will be submitted, and the window dismissed */
+/// NB that this can block for some time as the system `log` tool is slow
 extern NSString* const ILReportWindowAutoRestartSecondsKey;
 
-#pragma mark - NSError User Info Dictionary Keys
+// MARK: - NSError User Info Dictionary Keys
 
-/* @const ILReportWindowTreatErrorAsBugKey set in the info dictionry of an NSError and ILReport window will present it as a bug report */
+/// set in the info dictionry of an NSError and ILReport window will present it as a bug report
 extern NSString* const ILReportWindowTreatErrorAsBugKey;
 
-#pragma mark - Screen Shot Dictionary Keys
+// MARK: - Screen Shot Dictionary Keys
 
 extern NSString* const ILReportWindowTitle; // window title
 extern NSString* const ILReportWindowFrame; // window frame for screenshot
 extern NSString* const ILReportWindowInfo; // window identifier for screenshot
 extern NSString* const ILReportWindowImage; // window image for screenshot
 
-#pragma mark - NSLocalizedStrings
+// MARK: - NSLocalizedStrings
 
 extern NSString* const ILReportWindowCancelString; // = "Cancel";
 extern NSString* const ILReportWindowSendString; // = "Send";
@@ -100,11 +101,10 @@ extern NSString* const ILReportWindowInsecureConnectionEmailAlternateString; // 
 extern NSString* const ILReportWindowRestartInString; // = @"Restart in";
 extern NSString* const ILReportWindowSecondsString; // = @"seconds";
 
-#pragma mark -
+// MARK: -
 
 /** window mode */
-typedef enum
-{
+typedef enum {
     ILReportWindowCrashMode,
     ILReportWindowErrorMode,
     ILReportWindowExceptionMode,
@@ -142,7 +142,7 @@ ILReportWindowMode;
 @property(nonatomic,assign) NSUInteger autoRestartSeconds;
 @property(nonatomic,assign) NSTimer* autoRestartTimer;
 
-#pragma mark - Exceptions
+// MARK: - Exceptions
 
 /** @param exception to build a report from
     @returns NSString* report of the provided exception with stack trace, and all avalaible details */
@@ -152,7 +152,7 @@ ILReportWindowMode;
     @returns unique signature for an exception */
 + (NSString*) exceptionSignature:(NSException*) exception;
 
-#pragma mark - Errors
+// MARK: - Errors
 
 /** @param error to build a report from
     @returns report of the provided error with all nested errors and available details */
@@ -162,7 +162,7 @@ ILReportWindowMode;
     @returns unique signature for a particular error */
 + (NSString*) errorSignature:(NSError*) error;
 
-#pragma mark - System Crash Reports
+// MARK: - System Crash Reports
 
 + (NSArray*) systemCrashReports;
 + (NSString*) latestSystemCrashReport;
@@ -170,7 +170,7 @@ ILReportWindowMode;
 + (BOOL) clearSystemCrashReports;
 
 #if IL_APP_KIT
-#pragma mark - Screenshots
+// MARK: - Screenshots
 
 /** @param window -- the NSWindow* to make a screenshot of
     @returns NSImage* -- the screenshot
@@ -187,18 +187,17 @@ ILReportWindowMode;
 
 #endif
 
-#pragma mark - Utilities
+// MARK: - Utilities
 #if IL_APP_KIT
-/** @returns contents of the system log which inlcude our application's name
-    @brief NB that this can block for some time as the system `log` tool is slow
-*/
+/// NB that this can block for some time as the system `log` tool is slow
+/// @returns contents of the system log which inlcude our application's name
 + (NSString*) fetchSyslog;
 
-/** clears terminal signal handlers and restarts the app */
+/// clears terminal signal handlers and restarts the app
 + (void) restartApp;
 #endif
 
-//MARK: - Factory Methods
+// MARK: - Factory Methods
 
 + (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath;
 + (instancetype) windowForError:(NSError*) error;
@@ -207,7 +206,7 @@ ILReportWindowMode;
 
 //MARK: - Modal Reporting
 
-/** unregisters exception delegate, runs dialog in modal session */
+/// unregisters exception delegate, runs dialog in modal session
 - (void) runModal;
 
 //MARK: - IBActions
@@ -217,4 +216,4 @@ ILReportWindowMode;
 
 @end
 
-/* Copyright © 2014-2021, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md */
+/* Copyright © 2014-2024, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md */

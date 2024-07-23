@@ -8,7 +8,7 @@
 #import <ExceptionHandling/ExceptionHandling.h>
 #endif
 
-#pragma mark - NSUserDefaults keys
+// MARK: - NSUserDefaults keys
 
 NSString* const ILReportWindowAutoSubmitKey = @"ILReportWindowAutoSubmitKey";
 NSString* const ILReportWindowIgnoreKey = @"ILReportWindowIgnoreKey";
@@ -17,7 +17,7 @@ NSString* const ILReportWindowUserEmailKey = @"ILReportWindowUserEmailKey";
 NSString* const ILReportWindowReportedSignaturesKey = @"ILReportWindowReportedSignaturesKey";
 NSString* const ILReportWindowDeleteSubmittedKey = @"ILReportWindowDeleteSubmittedKey";
 
-#pragma mark - Info.plist keys
+// MARK: - Info.plist keys
 
 NSString* const ILReportWindowSubmitURLKey = @"ILReportWindowSubmitURLKey";
 NSString* const ILReportWindowSubmitEmailKey = @"ILReportWindowSubmitEmailKey";
@@ -36,7 +36,7 @@ NSString* const ILReportWindowFrame = @"ILReportWindowFrame";
 NSString* const ILReportWindowInfo = @"ILReportWindowInfo";
 NSString* const ILReportWindowImage = @"ILReportWindowImage";
 
-#pragma mark - NSLocalizedStrings
+// MARK: - NSLocalizedStrings
 
 NSString* const ILReportWindowInsecureConnectionString = @"ILReportWindowInsecureConnectionString";
 NSString* const ILReportWindowInsecureConnectionInformationString = @"ILReportWindowInsecureConnectionInformationString%@";
@@ -66,19 +66,18 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
 
 #define ILLocalizedString(key) [[NSBundle bundleForClass:self.class] localizedStringForKey:(key) value:@"" table:@"ReportWindow"]
 
-#pragma mark - Private
+// MARK: - Private
 
 @interface ILReportWindow ()
 @property(nonatomic, retain) NSOperationQueue* gatherQueue;
 
 @end
 
-#pragma mark -
+// MARK: -
 
 @implementation ILReportWindow
 
-+ (BOOL) isFeatureExplicitlyDisabled:(NSString*) key
-{
++ (BOOL) isFeatureExplicitlyDisabled:(NSString*) key {
     BOOL explicit = NO;
 
     if( [NSUserDefaults.standardUserDefaults objectForKey:key]) { // the key exists
@@ -88,8 +87,7 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return explicit;
 }
 
-+ (BOOL) isFeatureEnabled:(NSString*) key
-{
++ (BOOL) isFeatureEnabled:(NSString*) key {
     BOOL enabled = NO;
     
     if( [[[[NSBundle mainBundle] infoDictionary] objectForKey:key] boolValue]) {
@@ -104,10 +102,9 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return enabled;
 }
 
-#pragma mark - Exceptions
+// MARK: - Exceptions
 
-+ (NSString*) exceptionReport:(NSException*) exception
-{
++ (NSString*) exceptionReport:(NSException*) exception {
     // report the exception, name, reason and user info
     NSMutableString* report = [NSMutableString new];
     [report appendString:[NSString stringWithFormat:@"signature: %@\n\n%@ %@\n\n%@\n\n",
@@ -158,17 +155,15 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return report;
 }
 
-+ (NSString*) exceptionSignature:(NSException*) exception
-{
++ (NSString*) exceptionSignature:(NSException*) exception {
     // if the addresses inside of our app are reported consistently (i.e. not aslrd out into hyperspace) we can use them
     // as entry/exit markers for the exception and base the signature on those addresses, the exeption class and name
     return [NSString stringWithFormat:@"%@-%@-%@", exception.class, exception.name, exception.reason];
 }
 
-#pragma mark - Errors
+// MARK: - Errors
 
-+ (NSString*) errorReport:(NSError*) error
-{
++ (NSString*) errorReport:(NSError*) error {
     NSMutableString* report = [NSMutableString new];
     [report appendString:[NSString stringWithFormat:@"%@: %li\n\n%@", error.domain, (long)error.code, error.userInfo]];
     if ((error = [[error userInfo] objectForKey:NSUnderlyingErrorKey]) ) { // we have to go deeper
@@ -178,26 +173,23 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return report;
 }
 
-+ (NSString*) errorSignature:(NSError*) error
-{
++ (NSString*) errorSignature:(NSError*) error {
     return [NSString stringWithFormat:@"%@++%@++%li", error.class, error.domain, (long)error.code];
 }
 
-#pragma mark - System Crash Reports
+// MARK: - System Crash Reports
 
-+ (NSArray*) systemCrashReports
-{
-    NSMutableArray* reports = [NSMutableArray array];
-    NSFileManager* fm = [NSFileManager defaultManager];
-    NSString* appName = [[[NSBundle mainBundle] infoDictionary] objectForKey:(NSString*)kCFBundleExecutableKey];
++ (NSArray*) systemCrashReports {
+    NSMutableArray* reports = NSMutableArray.new;
+    NSString* appName = NSBundle.mainBundle.infoDictionary[(id)kCFBundleExecutableKey];
     NSError* error = nil;
 
     // find the report directory in the users's library folder
-    for (NSString* libraryDirectory in NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,NSUserDomainMask, YES)) {
+    for (NSString* libraryDirectory in NSSearchPathForDirectoriesInDomains(NSLibraryDirectory,NSAllDomainsMask, YES)) {
         NSString* reportsPath = [libraryDirectory stringByAppendingPathComponent:@"Logs/DiagnosticReports"];
         
         // iStumbler_2014-12-07-130612_galaxy.crash for .e.g.
-        for (NSString* fileName in [fm contentsOfDirectoryAtPath:reportsPath error:&error]) {
+        for (NSString* fileName in [NSFileManager.defaultManager contentsOfDirectoryAtPath:reportsPath error:&error]) {
             if ([fileName rangeOfString:appName].location == 0) {
                 [reports addObject:[reportsPath stringByAppendingPathComponent:fileName]];
             }
@@ -208,8 +200,7 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return reports;
 }
 
-+ (NSString*) latestSystemCrashReport
-{
++ (NSString*) latestSystemCrashReport {
     // process the list of filenames, from systemCrashReports, finde the most recent
     // iStumbler_2014-12-07-130612_galaxy.crash for .e.g.
     NSString* latest = nil;
@@ -238,28 +229,26 @@ NSString* const ILReportWindowSecondsString = @"ILReportWindowSecondsString";
     return latest;
 }
 
-+ (NSString*) systemCrashReportSignature:(NSString*) filename
-{
++ (NSString*) systemCrashReportSignature:(NSString*) filename {
     return filename; // make each crash unique by it's filename
 }
 
-+ (BOOL) clearSystemCrashReports
-{
++ (BOOL) clearSystemCrashReports {
     BOOL allClear = YES;
-    for (NSString* reportPath in [ILReportWindow systemCrashReports]) {
-        allClear = [[NSFileManager defaultManager] trashItemAtURL:[NSURL fileURLWithPath:reportPath] resultingItemURL:nil error:nil];
-        if (!allClear) {
-            break; // for
+    for (NSString* reportPath in ILReportWindow.systemCrashReports) {
+        NSError* trashError = nil;
+        allClear = [NSFileManager.defaultManager trashItemAtURL:[NSURL fileURLWithPath:reportPath] resultingItemURL:nil error:&trashError];
+        if (!allClear && trashError) {
+            NSLog(@"ILReportWindow error deleting system crash reportes: %@", trashError.description);
         }
     }
     return allClear;
 }
 
-#pragma mark - Screenshots
+// MARK: - Screenshots
 #if IL_APP_KIT
 
-+ (NSImage*) screenshotWindow:(NSWindow*) window
-{
++ (NSImage*) screenshotWindow:(NSWindow*) window {
     CGWindowID windowID = (CGWindowID)[window windowNumber];
     CGWindowImageOption imageOptions = kCGWindowImageDefault;
     CGWindowListOption singleWindowListOptions = kCGWindowListOptionIncludingWindow;
@@ -273,8 +262,7 @@ exit:
     return windowImage;
 }
 
-+ (NSArray*) windowScreenshots
-{
++ (NSArray*) windowScreenshots {
     NSMutableArray* screenShots = [NSMutableArray new];
     for (NSWindow* window in [NSApp windows]) {
         if (![window isKindOfClass:NSClassFromString(@"NSCarbonMenuWindow")] // don't screenshot the menus
@@ -293,27 +281,25 @@ exit:
 
 #endif
 
-#pragma mark - Utilities
+// MARK: - Utilities
 #if IL_APP_KIT
 
 // log show --info --debug --predicate 'process == "AppName" and senderImagePath endswith "AppName"' --last 12h --style syslog
-+ (NSString*) fetchSyslog // grep the syslog for any messages pertaining to us and return the messages
-{
-    NSString* appName = [[[NSBundle mainBundle] executablePath] lastPathComponent];
-    NSTask* grep = 	[NSTask new];
-    NSPipe* output = [NSPipe pipe];
++ (NSString*) fetchSyslog { // grep the syslog for any messages pertaining to us and return the messages {
+    NSString* appName = NSBundle.mainBundle.executablePath.lastPathComponent;
+    NSTask* grep = 	NSTask.new;
+    NSPipe* output = NSPipe.new;
     NSString* predicate = [NSString stringWithFormat:@"process == \"%@\" and senderImagePath endswith \"%@\"", appName, appName];
     [grep setLaunchPath:@"/usr/bin/log"];
     [grep setArguments:@[@"show", @"--predicate", predicate, @"--last", @"1d", @"--info", @"--debug", @"--style", @"syslog"]];
-    [grep setStandardInput:[NSPipe pipe]];
+    [grep setStandardInput:NSPipe.new];
     [grep setStandardOutput:output];
     [grep launch];
-    NSString* logLines = [[NSString alloc] initWithData:[[output fileHandleForReading] readDataToEndOfFile] encoding:NSUTF8StringEncoding];
+    NSString* logLines = [NSString.alloc initWithData:[[output fileHandleForReading] readDataToEndOfFile] encoding:NSUTF8StringEncoding];
     return logLines;
 }
 
-+ (void) restartApp
-{
++ (void) restartApp {
     static int fatal_signals[] = {SIGABRT, SIGBUS, SIGFPE, SIGILL, SIGSEGV, SIGTRAP};
     static int fatal_signals_count = (sizeof(fatal_signals) / sizeof(fatal_signals[0]));
     
@@ -335,7 +321,7 @@ exit:
 }
 #endif
 
-#pragma mark -
+// MARK: -
 
 + (NSString*) byteSizeAsString:(NSInteger) fsSize {
     static const int KILO = 1024;
@@ -384,8 +370,7 @@ exit:
  @param array of plist entries (String, Number, Array, Dictionary, Data)
  @return array of plist entries but with all Data elements replaced with "%lu bytes"
  */
-+ (NSArray*) filterDataFromArray:(NSArray*) array
-{
++ (NSArray*) filterDataFromArray:(NSArray*) array {
     NSMutableArray* filtered = NSMutableArray.new;
 
     for (id item in array) {
@@ -409,8 +394,7 @@ exit:
  @param plist an NSDictionary contianing plist entries (String, Number, Array, Dictionary, Data)
  @returns an NSDictionary with any NSData elements replaced with: "%lu bytes"
  */
-+ (NSDictionary*) filterDataFromDictionary:(NSDictionary*) dictionary
-{
++ (NSDictionary*) filterDataFromDictionary:(NSDictionary*) dictionary {
     NSMutableDictionary* filtered = NSMutableDictionary.new;
 
     for (NSString* key in dictionary.allKeys) {
@@ -430,10 +414,9 @@ exit:
     return filtered;
 }
 
-#pragma mark - Factory Methods
+// MARK: - Factory Methods
 
-+ (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath
-{
++ (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath {
 #if IL_APP_KIT
     ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
     window.mode = ILReportWindowCrashMode;
@@ -443,8 +426,7 @@ exit:
 #endif
 }
 
-+ (instancetype) windowForError:(NSError*) error
-{
++ (instancetype) windowForError:(NSError*) error {
 #if IL_APP_KIT
     ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
     
@@ -463,8 +445,7 @@ exit:
 #endif
 }
 
-+ (instancetype) windowForException:(NSException*) exception
-{
++ (instancetype) windowForException:(NSException*) exception {
 #if IL_APP_KIT
     ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
     window.mode = ILReportWindowExceptionMode;
@@ -475,8 +456,7 @@ exit:
 #endif
 }
 
-+ (instancetype) windowForBug
-{
++ (instancetype) windowForBug {
 #if IL_APP_KIT
     ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
     window.mode = ILReportWindowBugMode;
@@ -486,8 +466,7 @@ exit:
 #endif
 }
 
-+ (NSDictionary*) commentsAttributes
-{
++ (NSDictionary*) commentsAttributes {
     static NSDictionary* commentsAttributes;
     if (!commentsAttributes) {
         commentsAttributes = @{
@@ -499,11 +478,9 @@ exit:
     return commentsAttributes;
 }
 
-#pragma mark - 
+// MARK: - 
 
-
-- (void) takeScreenshots
-{
+- (void) takeScreenshots {
 #if IL_APP_KIT
     NSArray* screenshots = [ILReportWindow windowScreenshots]; // TODO process these for size, maybe 8-bit greyscale?
     for (NSDictionary* screenshot in screenshots) {
@@ -522,8 +499,8 @@ exit:
     }
 #endif
 }
-- (NSString*) reportSignature
-{
+
+- (NSString*) reportSignature {
     NSString* reportSignature = nil;
 
     if (self.mode == ILReportWindowCrashMode) {
@@ -540,17 +517,15 @@ exit:
     return reportSignature;
 }
 
-- (BOOL) checkConfig // check for email or submit urls, one is enough
-{
-    NSArray* infoKeys = [[[NSBundle mainBundle] infoDictionary] allKeys];
-    return [infoKeys containsObject:ILReportWindowSubmitURLKey];
+- (BOOL) checkConfig { // check for email or submit urls, one is enough {
+    return [NSBundle.mainBundle.infoDictionary.allKeys containsObject:ILReportWindowSubmitURLKey];
 }
 
-- (void) runModal
-{
+- (void) runModal {
     NSString* reportSignature = self.reportSignature; // snapshot the value
     
-    if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowIgnoreKey] && self.mode != ILReportWindowErrorMode) {
+    if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowIgnoreKey] 
+        && self.mode != ILReportWindowErrorMode) {
         return; // quietly ignore reports if the user doesn't care
     }
     else if (reportSignature && [ILReportWindow isFeatureEnabled:ILReportWindowSuppressDuplicatesKey]
@@ -582,8 +557,7 @@ exit:
 
 // TODO run modal for window with parameters 
 
-- (void) prepareReportData
-{
+- (void) prepareReportData {
     CFUUIDRef uuid = CFUUIDCreate(kCFAllocatorDefault);
     self.reportUUID = [NSString stringWithString:CFBridgingRelease(CFUUIDCreateString(kCFAllocatorDefault,uuid))];
     if(uuid) CFRelease(uuid);
@@ -609,8 +583,7 @@ exit:
 // http://tools.ietf.org/html/rfc1867
 // the user has apporved the url if it's not secure, go ahead and upload via http or https
 // setup to post the form, generate a UUID for the report, create the boundary and attache the file if needed
-- (void) postReportToWebServer:(NSURL*) approvedURL
-{
+- (void) postReportToWebServer:(NSURL*) approvedURL {
     BOOL multipart = NO;
     NSMutableURLRequest* uploadRequest = [NSMutableURLRequest new];
     [uploadRequest setURL:approvedURL];
@@ -662,8 +635,7 @@ exit:
     [upload resume];
 }
 
-- (void) emailReportTo:(NSURL*) mailtoURL
-{
+- (void) emailReportTo:(NSURL*) mailtoURL {
 #ifdef PL_CRASH_COMPATABLE
     NSError* emailError = nil;
     NSData* reportData = (self.reporter.hasPendingCrashReport
@@ -733,12 +705,11 @@ exit:
     [self closeAfterReportComplete];
 }
 
-- (void) sendReport
-{
+- (void) sendReport {
     // get the submission url
-    NSURL* url = [NSURL URLWithString:[NSBundle.mainBundle.infoDictionary objectForKey:ILReportWindowSubmitURLKey]];
+    NSURL* url = [NSURL URLWithString:NSBundle.mainBundle.infoDictionary[ILReportWindowSubmitURLKey]];
 
-    if( !url ) {
+    if (!url) {
         NSLog(@"%@ %@must be set to send a report!", self.class, ILReportWindowSubmitURLKey);
 #if IL_APP_KIT
         [self close]; // developer error, immediate close
@@ -747,19 +718,17 @@ exit:
     }
     
     // create the UUID for the report
-    CFUUIDRef uuid = CFUUIDCreate(kCFAllocatorDefault);
-    self.reportUUID = [NSString stringWithString:CFBridgingRelease(CFUUIDCreateString(kCFAllocatorDefault,uuid))];
-    if(uuid) CFRelease(uuid);
+    self.reportUUID = NSUUID.new.UUIDString;
     
     /* if it's a mailto: create an email message with the support address
-    if ([[url scheme] isEqualToString:@"mailto"]) {
+    if ([url.scheme isEqualToString:@"mailto"]) {
         [self emailReportTo:url];
     }
     else */
-    if ([[url scheme] isEqualToString:@"https"]) { // if it's HTTPS post the crash report immediatly
+    if ([url.scheme isEqualToString:@"https"]) { // if it's HTTPS post the crash report immediatly
         [self postReportToWebServer:url];
     }
-    else if ([[url scheme] isEqualToString:@"http"]) { // it it's *just* HTTP prompt the user for permission to send in the clear
+    else if ([url.scheme isEqualToString:@"http"]) { // it it's *just* HTTP prompt the user for permission to send in the clear
 #if IL_APP_KIT
         NSString* appName = [NSBundle.mainBundle.infoDictionary objectForKey:(NSString*)kCFBundleNameKey];
         NSAlert* plaintextAlert = NSAlert.new;
@@ -770,10 +739,10 @@ exit:
         [plaintextAlert addButtonWithTitle:ILLocalizedString(ILReportWindowCancelString)];
 
         [plaintextAlert beginSheetModalForWindow:self.window completionHandler:^(NSModalResponse returnCode) {
-            if( returnCode == NSAlertFirstButtonReturn) {
+            if (returnCode == NSAlertFirstButtonReturn) {
                 [self close]; // this is a user cancel, immediate close
             }
-            else if( returnCode == NSAlertSecondButtonReturn) {
+            else if (returnCode == NSAlertSecondButtonReturn) {
                 [self postReportToWebServer:url];
             }
         }];
@@ -788,11 +757,10 @@ exit:
     }
 }
 
-- (void) closeAfterReportComplete
-{
+- (void) closeAfterReportComplete {
     // assuming everything went well, trash the latest system crash report
     NSString* lastCrashReport = [ILReportWindow latestSystemCrashReport];
-    if( lastCrashReport) {
+    if (lastCrashReport) {
         NSFileManager* fm = [NSFileManager defaultManager];
         NSError* error = nil;
         NSURL* trashed = nil;
@@ -802,12 +770,12 @@ exit:
     }
 
     // if we want to auto-submit an error or exception, then start a timer before restarting the app
-    if( [NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowAutoSubmitKey]
+    if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowAutoSubmitKey]
      && (self.mode == ILReportWindowErrorMode || self.mode == ILReportWindowExceptionMode)) {
-        NSDictionary* info = [[NSBundle mainBundle] infoDictionary];
-        self.autoRestartSeconds = ([[info allKeys] containsObject:ILReportWindowAutoRestartSecondsKey]
-                               ? [[info objectForKey:ILReportWindowAutoRestartSecondsKey] unsignedIntegerValue]
-                               : 60);
+        NSDictionary* info = [NSBundle.mainBundle infoDictionary];
+        self.autoRestartSeconds = ([info.allKeys containsObject:ILReportWindowAutoRestartSecondsKey]
+                               ? [info[ILReportWindowAutoRestartSecondsKey] unsignedIntegerValue]
+                               : 60); // default to one minute
 
         self.autoRestartTimer = [NSTimer scheduledTimerWithTimeInterval:1 target:self selector:@selector(autoRestartTimer:) userInfo:nil repeats:YES];
         self.send.enabled = YES; // enabled so the user can skip the timer
@@ -829,10 +797,9 @@ exit:
 #endif
 }
 
-#pragma mark - NSNibAwakening
+// MARK: - NSNibAwakening
 
-- (void) awakeFromNib
-{
+- (void) awakeFromNib {
     // setup the headline from the app name and event message
     NSString* appName = [NSBundle.mainBundle.infoDictionary objectForKey:(NSString*)kCFBundleNameKey];
  
@@ -1067,10 +1034,9 @@ exit:
     [super awakeFromNib];
 }
 
-#pragma mark - NSWindowDelegate
+// MARK: - NSWindowDelegate
 #if IL_APP_KIT
-- (void)windowWillClose:(NSNotification *)notification
-{
+- (void)windowWillClose:(NSNotification *)notification {
     if (self.gatherQueue) {
         [self.gatherQueue waitUntilAllOperationsAreFinished];
     }
@@ -1085,10 +1051,9 @@ exit:
 }
 #endif
 
-#pragma mark - IBActions
+// MARK: - IBActions
 
-- (IBAction)onCancel:(id)sender
-{
+- (IBAction)onCancel:(id)sender {
 #if IL_APP_KIT
     if (self.remember.state ) {
         [NSUserDefaults.standardUserDefaults setBool:YES forKey:ILReportWindowAutoSubmitKey];
@@ -1112,8 +1077,7 @@ exit:
 #endif
 }
 
-- (IBAction)onSend:(id)sender
-{
+- (IBAction)onSend:(id)sender {
 #if IL_APP_KIT
     if (self.remember.state ) {
         [NSUserDefaults.standardUserDefaults setBool:YES forKey:ILReportWindowAutoSubmitKey];
@@ -1154,10 +1118,9 @@ exit:
     }
 }
 
-#pragma mark - NSTimer
+// MARK: - NSTimer
 
-- (void) autoRestartTimer:(NSTimer*) timer
-{
+- (void) autoRestartTimer:(NSTimer*) timer {
     if( --self.autoRestartSeconds == 0 ) { // decrement and check
         [timer invalidate];
         self.autoRestartTimer = nil;
@@ -1175,14 +1138,13 @@ exit:
     }
 }
 
-#pragma mark - NSURLSessionTaskDelegate
+// MARK: - NSURLSessionTaskDelegate
 
 - (void) URLSession:(NSURLSession*)session
     task:(NSURLSessionTask*)task
     willPerformHTTPRedirection:(NSHTTPURLResponse*)redirect
     newRequest:(NSURLRequest*)request
-    completionHandler:(void (^)(NSURLRequest* _Nullable))completionHandler
-{
+    completionHandler:(void (^)(NSURLRequest* _Nullable))completionHandler {
     if (redirect && (redirect.statusCode == 302)) { // we got redirected
         //  display the page to the user
         NSLog(@"%@ error submitting a report: %li redirect: %@", self.class, (long)self.response.statusCode, redirect.URL);
@@ -1198,8 +1160,7 @@ exit:
     task:(NSURLSessionTask*)task
     didSendBodyData:(int64_t)bytesSent
     totalBytesSent:(int64_t)totalBytesSent
-    totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend
-{
+    totalBytesExpectedToSend:(int64_t)totalBytesExpectedToSend {
     self.status.text = [NSString stringWithFormat:@"%@/%@ %C",
         [ILReportWindow byteSizeAsString:totalBytesSent],
         [ILReportWindow byteSizeAsString:totalBytesExpectedToSend],
@@ -1209,8 +1170,7 @@ exit:
 #endif
 }
 
-- (void) URLSession:(NSURLSession*)session task:(NSURLSessionTask*)task didCompleteWithError:(NSError*)error
-{
+- (void) URLSession:(NSURLSession*)session task:(NSURLSessionTask*)task didCompleteWithError:(NSError*)error {
     if ([task.response isKindOfClass:[NSHTTPURLResponse class]]) {
         NSHTTPURLResponse* httpResponse = (NSHTTPURLResponse*)task.response;
         
@@ -1226,10 +1186,9 @@ exit:
     }
 }
 
-#pragma mark - NSURLSessionDataDelegate
+// MARK: - NSURLSessionDataDelegate
 
-- (void) URLSession:(NSURLSession*)session dataTask:(NSURLSessionDataTask*)dataTask didReceiveData:(NSData*)data
-{
+- (void) URLSession:(NSURLSession*)session dataTask:(NSURLSessionDataTask*)dataTask didReceiveData:(NSData*)data {
     [self.responseBody appendData:data];
     self.status.text = [NSString stringWithFormat:@"%@ %C",
         [ILReportWindow byteSizeAsString:self.responseBody.length],
@@ -1240,11 +1199,10 @@ exit:
 }
 
 #if 0
-#pragma mark - 
+// MARK: - 
 
 //
-- (void) connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)URLresponse
-{
+- (void) connection:(NSURLConnection *)connection didReceiveResponse:(NSURLResponse *)URLresponse {
     if ([URLresponse isKindOfClass:NSHTTPURLResponse.class]) {
         self.response = (NSHTTPURLResponse*)URLresponse;
     }
@@ -1254,8 +1212,7 @@ exit:
 - (void) connection:(NSURLConnection *)connection
     didSendBodyData:(NSInteger)bytesWritten
     totalBytesWritten:(NSInteger)totalBytesWritten
-    totalBytesExpectedToWrite:(NSInteger)totalBytesExpectedToWrite
-{
+    totalBytesExpectedToWrite:(NSInteger)totalBytesExpectedToWrite {
     self.status.text = [NSString stringWithFormat:@"%@/%@ %C",
         [ILReportWindow byteSizeAsString:totalBytesWritten],
         [ILReportWindow byteSizeAsString:totalBytesExpectedToWrite],
@@ -1265,8 +1222,7 @@ exit:
 #endif
 }
 
-- (void)connection:(NSURLConnection *)connection didReceiveData:(NSData *)data
-{
+- (void)connection:(NSURLConnection *)connection didReceiveData:(NSData *)data {
     [self.responseBody appendData:data];
     self.status.text = [NSString stringWithFormat:@"%@ %C",
         [ILReportWindow byteSizeAsString:self.responseBody.length],
@@ -1277,8 +1233,7 @@ exit:
 }
 
 /* intercept redirects (we don't need to load the resulting page ourselves), if there was an error ask the workspace to open the URL */
-- (NSURLRequest*) connection:(NSURLConnection*) connection willSendRequest:(NSURLRequest*) request redirectResponse:(NSURLResponse*) redirect
-{
+- (NSURLRequest*) connection:(NSURLConnection*) connection willSendRequest:(NSURLRequest*) request redirectResponse:(NSURLResponse*) redirect {
     if (redirect && self.response.statusCode == 302 ) { // we got redirected
         //  display the page to the user
         NSLog(@"%@ error submitting a report: %li redirect: %@", self.class, (long)self.response.statusCode, redirect.URL);
@@ -1292,8 +1247,7 @@ exit:
     return request; // just return the request, either everything is OK or the web browser is showing the error
 }
 
-- (void)connectionDidFinishLoading:(NSURLConnection *) connection
-{
+- (void)connectionDidFinishLoading:(NSURLConnection *) connection {
 #if DEBUG
     NSLog(@"%@ report submitted status: %li from: %@", self.class, (long)self.response.statusCode, connection.currentRequest.URL);
 #endif
@@ -1311,8 +1265,7 @@ exit:
     }
 }
 
-- (void)connection:(NSURLConnection *)connection didFailWithError:(NSError *)connectionError
-{
+- (void)connection:(NSURLConnection *)connection didFailWithError:(NSError *)connectionError {
 #if IL_APP_KIT
     NSBeep();
 #endif
@@ -1325,8 +1278,7 @@ exit:
     }
 }
 
-- (BOOL)connectionShouldUseCredentialStorage:(NSURLConnection *)connection
-{
+- (BOOL)connectionShouldUseCredentialStorage:(NSURLConnection *)connection {
     return NO;
 }
 #endif

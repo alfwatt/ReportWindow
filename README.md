@@ -22,12 +22,12 @@ Indlude ReportWindow.framework and ExceptionHandling.framework in your applicati
 By adding specific keys to your Application's Info.plist file you can control the behavoiur of the ReportWindow.
 The two critical keys give the URL and Email address to submit reports to, at least one must be set.
 
-    /* @const ILReportWindowSubmitURLKey if set in the bundle's info dictionary
-    the url to submit the crash report to, can be a mailto: url */
+    /// @const ILReportWindowSubmitURLKey if set in the bundle's info dictionary
+    /// the url to submit the crash report to, can be an http:, https:, or mailto: url
     extern NSString* const ILReportWindowSubmitURLKey;
 
-    /* @const ILReportWindowSubmitEmailKey if set the backup email for submissions,
-    if the primary URL is http and the user declines to upload */
+    /// @const ILReportWindowSubmitEmailKey if set the backup email for submissions,
+    /// the primary URL is http and the user declines to upload
     extern NSString* const ILReportWindowSubmitEmailKey;
 
 Once one of both of those keys are set, either change your Applications base class from NSApplication to
@@ -70,7 +70,7 @@ Spanish translation by Juan Pablo Atienza Martínez
 ## Release History
 
 ### 1.4 - ES Translation
-### 1.3 - macOS 10.10 Support   
+### 1.3 - macOS 10.10 Support
 ### 1.2 - Remove Email Reporting Method
 ### 1.1 - Add ILReportingApplication
 ### 1.0 - First!
@@ -80,7 +80,7 @@ Spanish translation by Juan Pablo Atienza Martínez
 
     The MIT License (MIT)
 
-    Copyright © 2014-2018 Alf Watt
+    Copyright © 2014-2024 Alf Watt
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
     of this software and associated documentation files (the "Software"), to deal

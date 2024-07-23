@@ -8,53 +8,48 @@
 
 @implementation ILReportingApplication
 
-- (void) checkForNewCrash:(NSTimer*) timer
-{
+- (void) checkForNewCrash:(NSTimer*) timer {
     // TODO present UI to the user asking if we can report a previous crash
     NSString* latestSystemCrash = [ILReportWindow latestSystemCrashReport];
 #if IL_APP_KIT
-    if (latestSystemCrash && ![NSApp modalWindow]) { // don't prompt if there is already a modal window on screen
+    if (latestSystemCrash && !NSApp.modalWindow) { // don't prompt if there is already a modal window on screen
         self.reportWindow = [ILReportWindow windowForSystemCrashReport:latestSystemCrash];
         [self.reportWindow showWindow:self];
-        [[self.reportWindow window] makeKeyAndOrderFront:self]; // don't be modal
+        [self.reportWindow.window makeKeyAndOrderFront:self]; // don't be modal
     }
 #else
     NSLog(@"latestSystemCrash: %@", latestSystemCrash);
 #endif
 }
 
-#pragma mark - NSApplication Overrides
+// MARK: - NSApplication Overrides
 
 #if IL_APP_KIT
-- (void) finishLaunching
-{
+- (void) finishLaunching {
     // register as exception handler delegate
-    [NSExceptionHandler defaultExceptionHandler].exceptionHandlingMask =
+    NSExceptionHandler.defaultExceptionHandler.exceptionHandlingMask =
       ( NSHandleUncaughtExceptionMask
       | NSHandleUncaughtSystemExceptionMask
       | NSHandleUncaughtRuntimeErrorMask
       | NSHandleTopLevelExceptionMask);
 //      | NSHandleOtherExceptionMask;
-    [NSExceptionHandler defaultExceptionHandler].delegate = self;
+    NSExceptionHandler.defaultExceptionHandler.delegate = self;
 
-    // defer this to after runloop start so that the app doesn't start twice
+    // defer this to after runloop start so that the app is setup before we check for a crash
     [NSTimer scheduledTimerWithTimeInterval:5.0 target:self selector:@selector(checkForNewCrash:) userInfo:nil repeats:NO];
 
     [super finishLaunching];
 }
 #endif
 
-#pragma mark - NSResponder Overrides
+// MARK: - NSResponder Overrides
 
 /*
-- (NSError *)willPresentError:(NSError *)error
-{
-    if( [[error userInfo] objectForKey:NSRecoveryAttempterErrorKey])
-    {
+- (NSError*) willPresentError:(NSError*) error {
+    if ([error.userInfo objectForKey:NSRecoveryAttempterErrorKey]) {
         return error;
     }
-    else
-    {
+    else {
         self.reportWindow = [ILReportWindow windowForError:error];
         [self.reportWindow runModal];
         return nil;
@@ -63,57 +58,51 @@
 */
 
 #if IL_APP_KIT
-- (BOOL) presentError:(NSError *)error
-{
+- (BOOL) presentError:(NSError *)error {
     BOOL wasRecovered = NO;
 
-    if ([[error userInfo] objectForKey:NSRecoveryAttempterErrorKey]) {
+    // check to see if the error has a recover attempter, and present it
+    if (error.userInfo[NSRecoveryAttempterErrorKey]) {
         wasRecovered = [super presentError:error];
     }
 
-    if (!wasRecovered) { // recovery failed, show the report window
+    if (!wasRecovered) { // no recovery or it failed, show the report window
         self.reportWindow = [ILReportWindow windowForError:error];
         [self.reportWindow runModal];
-        wasRecovered = NO;
     }
 
     return wasRecovered;
 }
 
-- (void)presentError:(NSError *)error modalForWindow:(NSWindow *)window delegate:(id)delegate didPresentSelector:(SEL)didPresentSelector contextInfo:(void *)contextInfo
-{
-    if( [[error userInfo] objectForKey:NSRecoveryAttempterErrorKey]
-     || ([[error domain] isEqualToString:NSCocoaErrorDomain] && [error code]==NSUserCancelledError))
-    {
+- (void)presentError:(NSError *)error modalForWindow:(NSWindow *)window delegate:(id)delegate didPresentSelector:(SEL)didPresentSelector contextInfo:(void *)contextInfo {
+    // if we have a recovery attemptor present the error
+    if (error.userInfo[NSRecoveryAttempterErrorKey]) {
         [super presentError:error modalForWindow:window delegate:delegate didPresentSelector:didPresentSelector contextInfo:contextInfo];
     }
-    else // TODO do this attached to a window and inform the delegate of the success or failure
-    {
+    else { // TODO do this attached to a window and inform the delegate of the success or failure
         self.reportWindow = [ILReportWindow windowForError:error];
         [self.reportWindow runModal];
     }
 }
 #endif
 
-#pragma mark - NSExceptionHandling
+// MARK: - NSExceptionHandling
 #if IL_APP_KIT
-- (BOOL)exceptionHandler:(NSExceptionHandler *)exceptionHandler
-   shouldHandleException:(NSException *)exception
-                    mask:(NSUInteger)mask
-{
-    if( [ILExceptionRecovery isCommonSystemException:exception])
+- (BOOL) exceptionHandler:(NSExceptionHandler*) exceptionHandler
+    shouldHandleException:(NSException*) exception
+                     mask:(NSUInteger) mask {
+    if ([ILExceptionRecovery isCommonSystemException:exception])
         return YES;
 
     ILExceptionRecovery* handler = [ILExceptionRecovery registeredHandlerForException:exception];
-    if( handler)
-    {
+    if (handler) {
         NSError* recoverableError = [handler recoverableErrorForException:exception];
         BOOL wasRecovered = [NSApp presentError:recoverableError];
         return !wasRecovered; // presentError: returns TRUE if there was recovery, don't handle those
     }
 
     // could not or did not recover, report the exception
-    [[NSOperationQueue mainQueue] addOperationWithBlock:^{
+    [NSOperationQueue.mainQueue addOperationWithBlock:^{
         self.reportWindow = [ILReportWindow windowForException:exception];
         [self.reportWindow runModal];
     }];
@@ -122,18 +111,16 @@
 }
 #endif
 
-#pragma mark - NSErrorRecoveryAttempting
+// MARK: - NSErrorRecoveryAttempting
 
-- (BOOL)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex;
-{
+- (BOOL)attemptRecoveryFromError:(NSError *)error optionIndex:(NSUInteger)recoveryOptionIndex; {
     NSLog(@"attemptRecoveryFromError: %@ optionIndex: %li", error, recoveryOptionIndex);
     return (recoveryOptionIndex == 0);
 }
 
-#pragma mark - IBActions
+// MARK: - IBActions
 
-- (void) reportBug:(id) sender
-{
+- (void) reportBug:(id) sender {
 #if IL_APP_KIT
     // check for snag keys to see if we need to do something, excpetioal
     NSEventModifierFlags currentFlags = [[NSApp currentEvent] modifierFlags];
@@ -183,4 +170,4 @@
 
 @end
 
-/* Copyright © 2014-2017, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md */
+/* Copyright © 2014-2024, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md */

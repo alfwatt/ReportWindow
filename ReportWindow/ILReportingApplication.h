@@ -8,7 +8,7 @@
 @interface ILReportingApplication : ILApplication
 @property(nonatomic,retain) ILReportWindow* reportWindow;
 
-#pragma mark - IBActions
+// MARK: - IBActions
 
 - (IBAction) reportBug:(id) sender;
 
