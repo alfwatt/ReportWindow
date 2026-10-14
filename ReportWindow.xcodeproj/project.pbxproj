@@ -38,6 +38,14 @@
 		7504642919E2683F008388F1 /* ILExceptionRecovery.m in Sources */ = {isa = PBXBuildFile; fileRef = 7504642719E2683F008388F1 /* ILExceptionRecovery.m */; };
 		7518D82D1A4D5CBE00BA6E23 /* ILReportingApplication.h in Headers */ = {isa = PBXBuildFile; fileRef = 7518D82B1A4D5CBE00BA6E23 /* ILReportingApplication.h */; settings = {ATTRIBUTES = (Public, ); }; };
 		7518D82E1A4D5CBE00BA6E23 /* ILReportingApplication.m in Sources */ = {isa = PBXBuildFile; fileRef = 7518D82C1A4D5CBE00BA6E23 /* ILReportingApplication.m */; };
+		753C13C730548453008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
+		753C13C830548453008338B2 /* KitBridge.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		753C13CA30548459008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
+		753C13CB30548459008338B2 /* KitBridge.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		753C13CD3054845F008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
+		753C13CE3054845F008338B2 /* KitBridge.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		753C13D030548465008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
+		753C13D130548465008338B2 /* KitBridge.framework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		7552D96621619DC3004FF8C8 /* ReportWindow.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7552D96321619DC2004FF8C8 /* ReportWindow.strings */; };
 		7552D97821619EC1004FF8C8 /* ILExceptionRecovery.m in Sources */ = {isa = PBXBuildFile; fileRef = 7504642719E2683F008388F1 /* ILExceptionRecovery.m */; };
 		7552D97921619EC1004FF8C8 /* ILReportWindow.m in Sources */ = {isa = PBXBuildFile; fileRef = 75A2DEBE1F76F9E800BFE0B2 /* ILReportWindow.m */; };
@@ -78,6 +86,8 @@
 			compilerSpec = com.apple.compilers.proxy.script;
 			filePatterns = "*.app";
 			fileType = pattern.proxy;
+			inputFiles = (
+			);
 			isEditable = 1;
 			outputFiles = (
 				"$(DERIVED_FILES_DIR)/$(INPUT_FILE_BASE).h",
@@ -89,6 +99,8 @@
 			compilerSpec = com.apple.compilers.proxy.script;
 			filePatterns = "*.app";
 			fileType = pattern.proxy;
+			inputFiles = (
+			);
 			isEditable = 1;
 			outputFiles = (
 				"$(DERIVED_FILES_DIR)/$(INPUT_FILE_BASE).h",
@@ -100,6 +112,8 @@
 			compilerSpec = com.apple.compilers.proxy.script;
 			filePatterns = "*.app";
 			fileType = pattern.proxy;
+			inputFiles = (
+			);
 			isEditable = 1;
 			outputFiles = (
 				"$(DERIVED_FILES_DIR)/$(INPUT_FILE_BASE).h",
@@ -111,6 +125,8 @@
 			compilerSpec = com.apple.compilers.proxy.script;
 			filePatterns = "*.app";
 			fileType = pattern.proxy;
+			inputFiles = (
+			);
 			isEditable = 1;
 			outputFiles = (
 				"$(DERIVED_FILES_DIR)/$(INPUT_FILE_BASE).h",
@@ -120,19 +136,12 @@
 /* End PBXBuildRule section */
 
 /* Begin PBXContainerItemProxy section */
-		D32DE40821E68AE8005E5FE1 /* PBXContainerItemProxy */ = {
+		753C13A030548394008338B2 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 1;
-			remoteGlobalIDString = 75C6A3F921274CFA00367C24;
-			remoteInfo = "KitBridge (iOS, Swift)";
-		};
-		D32DE40A21E68AF1005E5FE1 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 1;
-			remoteGlobalIDString = 75C6A34D21268C5300367C24;
-			remoteInfo = "KitBridge (macOS, Swift)";
+			proxyType = 2;
+			remoteGlobalIDString = 7503F63C2C76732E00B8CFC9;
+			remoteInfo = KitBridge;
 		};
 		D32DE42721E68CCA005E5FE1 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -148,54 +157,12 @@
 			remoteGlobalIDString = D32DE3D921E68AB3005E5FE1;
 			remoteInfo = "ReportWindow (macOS, Swift)";
 		};
-		D3FA035121AE13030056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 75DCBEF21ED2C84B00538D87;
-			remoteInfo = "KitBridge (iOS)";
-		};
-		D3FA035321AE13030056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 75C6A41B21274CFA00367C24;
-			remoteInfo = "KitBridge (iOS, Swift)";
-		};
-		D3FA035521AE13030056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 75DCBEE21ED2C81E00538D87;
-			remoteInfo = "KitBridge (macOS)";
-		};
-		D3FA035721AE13030056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 2;
-			remoteGlobalIDString = 75C6A36E21268C5300367C24;
-			remoteInfo = "KitBridge (macOS, Swift)";
-		};
 		D3FA035921AE13030056280B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
 			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
 			proxyType = 2;
 			remoteGlobalIDString = 75A0CEE020D997330091D26A;
 			remoteInfo = colorist;
-		};
-		D3FA035B21AE133F0056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 1;
-			remoteGlobalIDString = 75DCBEF11ED2C84B00538D87;
-			remoteInfo = "KitBridge (iOS)";
-		};
-		D3FA035D21AE13460056280B /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = D3FA034921AE13030056280B /* KitBridge.xcodeproj */;
-			proxyType = 1;
-			remoteGlobalIDString = 75DCBEE11ED2C81E00538D87;
-			remoteInfo = "KitBridge (macOS)";
 		};
 		D3FA036321AE13630056280B /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -212,6 +179,53 @@
 			remoteInfo = "ReportWindow (macOS)";
 		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		753C13C930548453008338B2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				753C13C830548453008338B2 /* KitBridge.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		753C13CC30548459008338B2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				753C13CB30548459008338B2 /* KitBridge.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		753C13CF3054845F008338B2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				753C13CE3054845F008338B2 /* KitBridge.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		753C13D230548466008338B2 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				753C13D130548465008338B2 /* KitBridge.framework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		7504642619E2683F008388F1 /* ILExceptionRecovery.h */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.c.h; lineEnding = 0; path = ILExceptionRecovery.h; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.objcpp; };
@@ -247,6 +261,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				753C13C730548453008338B2 /* KitBridge.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -254,6 +269,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				753C13CD3054845F008338B2 /* KitBridge.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -261,6 +277,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				753C13D030548465008338B2 /* KitBridge.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -268,6 +285,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				753C13CA30548459008338B2 /* KitBridge.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -368,10 +386,7 @@
 		D3FA034A21AE13030056280B /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				D3FA035221AE13030056280B /* KitBridge.framework */,
-				D3FA035421AE13030056280B /* KitBridge.framework */,
-				D3FA035621AE13030056280B /* KitBridge.framework */,
-				D3FA035821AE13030056280B /* KitBridge.framework */,
+				753C13A130548394008338B2 /* KitBridge.framework */,
 				D3FA035A21AE13030056280B /* colorist */,
 			);
 			name = Products;
@@ -435,12 +450,12 @@
 				7552D97B21619EC1004FF8C8 /* Frameworks */,
 				7552D97D21619EC1004FF8C8 /* Headers */,
 				7552D98221619EC1004FF8C8 /* Resources */,
+				753C13C930548453008338B2 /* Embed Frameworks */,
 			);
 			buildRules = (
 				7552D98521619EC1004FF8C8 /* PBXBuildRule */,
 			);
 			dependencies = (
-				D3FA035C21AE133F0056280B /* PBXTargetDependency */,
 			);
 			name = "ReportWindow (iOS)";
 			productName = CrashReportWindow;
@@ -455,12 +470,12 @@
 				75AF8E6119A8F5AC003D7B46 /* Frameworks */,
 				75AF8E6219A8F5AC003D7B46 /* Headers */,
 				75AF8E6319A8F5AC003D7B46 /* Resources */,
+				753C13CF3054845F008338B2 /* Embed Frameworks */,
 			);
 			buildRules = (
 				75D696FA19B58880005FE4FF /* PBXBuildRule */,
 			);
 			dependencies = (
-				D3FA035E21AE13460056280B /* PBXTargetDependency */,
 			);
 			name = "ReportWindow (macOS)";
 			productName = CrashReportWindow;
@@ -475,12 +490,12 @@
 				D32DE3E021E68AB3005E5FE1 /* Frameworks */,
 				D32DE3E121E68AB3005E5FE1 /* Headers */,
 				D32DE3E621E68AB3005E5FE1 /* Resources */,
+				753C13D230548466008338B2 /* Embed Frameworks */,
 			);
 			buildRules = (
 				D32DE3E921E68AB3005E5FE1 /* PBXBuildRule */,
 			);
 			dependencies = (
-				D32DE40B21E68AF1005E5FE1 /* PBXTargetDependency */,
 			);
 			name = "ReportWindow (macOS, Swift)";
 			productName = CrashReportWindow;
@@ -495,12 +510,12 @@
 				D32DE3F921E68AD1005E5FE1 /* Frameworks */,
 				D32DE3FA21E68AD1005E5FE1 /* Headers */,
 				D32DE3FF21E68AD1005E5FE1 /* Resources */,
+				753C13CC30548459008338B2 /* Embed Frameworks */,
 			);
 			buildRules = (
 				D32DE40221E68AD1005E5FE1 /* PBXBuildRule */,
 			);
 			dependencies = (
-				D32DE40921E68AE8005E5FE1 /* PBXTargetDependency */,
 			);
 			name = "ReportWindow (iOS, Swift)";
 			productName = CrashReportWindow;
@@ -558,32 +573,11 @@
 /* End PBXProject section */
 
 /* Begin PBXReferenceProxy section */
-		D3FA035221AE13030056280B /* KitBridge.framework */ = {
+		753C13A130548394008338B2 /* KitBridge.framework */ = {
 			isa = PBXReferenceProxy;
 			fileType = wrapper.framework;
 			path = KitBridge.framework;
-			remoteRef = D3FA035121AE13030056280B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		D3FA035421AE13030056280B /* KitBridge.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = KitBridge.framework;
-			remoteRef = D3FA035321AE13030056280B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		D3FA035621AE13030056280B /* KitBridge.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = KitBridge.framework;
-			remoteRef = D3FA035521AE13030056280B /* PBXContainerItemProxy */;
-			sourceTree = BUILT_PRODUCTS_DIR;
-		};
-		D3FA035821AE13030056280B /* KitBridge.framework */ = {
-			isa = PBXReferenceProxy;
-			fileType = wrapper.framework;
-			path = KitBridge.framework;
-			remoteRef = D3FA035721AE13030056280B /* PBXContainerItemProxy */;
+			remoteRef = 753C13A030548394008338B2 /* PBXContainerItemProxy */;
 			sourceTree = BUILT_PRODUCTS_DIR;
 		};
 		D3FA035A21AE13030056280B /* colorist */ = {
@@ -678,16 +672,6 @@
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		D32DE40921E68AE8005E5FE1 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "KitBridge (iOS, Swift)";
-			targetProxy = D32DE40821E68AE8005E5FE1 /* PBXContainerItemProxy */;
-		};
-		D32DE40B21E68AF1005E5FE1 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "KitBridge (macOS, Swift)";
-			targetProxy = D32DE40A21E68AF1005E5FE1 /* PBXContainerItemProxy */;
-		};
 		D32DE42821E68CCA005E5FE1 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			target = D32DE3F221E68AD1005E5FE1 /* ReportWindow (iOS, Swift) */;
@@ -697,16 +681,6 @@
 			isa = PBXTargetDependency;
 			target = D32DE3D921E68AB3005E5FE1 /* ReportWindow (macOS, Swift) */;
 			targetProxy = D32DE42921E68CCA005E5FE1 /* PBXContainerItemProxy */;
-		};
-		D3FA035C21AE133F0056280B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "KitBridge (iOS)";
-			targetProxy = D3FA035B21AE133F0056280B /* PBXContainerItemProxy */;
-		};
-		D3FA035E21AE13460056280B /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = "KitBridge (macOS)";
-			targetProxy = D3FA035D21AE13460056280B /* PBXContainerItemProxy */;
 		};
 		D3FA036421AE13630056280B /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
@@ -794,6 +768,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -842,6 +817,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
@@ -970,7 +946,7 @@
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
@@ -1022,7 +998,7 @@
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				IPHONEOS_DEPLOYMENT_TARGET = 15.6;
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
-				MACOSX_DEPLOYMENT_TARGET = 10.14;
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = ReportWindow;
@@ -1077,6 +1053,7 @@
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
@@ -1125,6 +1102,7 @@
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
+				MACOSX_DEPLOYMENT_TARGET = "$(RECOMMENDED_MACOSX_DEPLOYMENT_TARGET)";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
 				PRODUCT_NAME = ReportWindow;
@@ -1176,6 +1154,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = YES;
 				ONLY_ACTIVE_ARCH = YES;
@@ -1224,6 +1203,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Resources/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/../Frameworks @loader_path/Frameworks";
 				MTL_ENABLE_DEBUG_INFO = NO;
 				PRODUCT_BUNDLE_IDENTIFIER = "net.istumbler.$(PRODUCT_NAME:rfc1034identifier)";
