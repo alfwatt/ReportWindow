@@ -14,8 +14,8 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D3FA035F21AE135B0056280B"
-               BuildableName = "ReportWindow"
+               BlueprintIdentifier = "75AF8E6419A8F5AC003D7B46"
+               BuildableName = "ReportWindow.framework"
                BlueprintName = "ReportWindow"
                ReferencedContainer = "container:../reportwindow/ReportWindow.xcodeproj">
             </BuildableReference>
@@ -43,8 +43,8 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D3FA035F21AE135B0056280B"
-            BuildableName = "ReportWindow"
+            BlueprintIdentifier = "75AF8E6419A8F5AC003D7B46"
+            BuildableName = "ReportWindow.framework"
             BlueprintName = "ReportWindow"
             ReferencedContainer = "container:../reportwindow/ReportWindow.xcodeproj">
          </BuildableReference>
@@ -59,8 +59,8 @@
       <MacroExpansion>
          <BuildableReference
             BuildableIdentifier = "primary"
-            BlueprintIdentifier = "D3FA035F21AE135B0056280B"
-            BuildableName = "ReportWindow"
+            BlueprintIdentifier = "75AF8E6419A8F5AC003D7B46"
+            BuildableName = "ReportWindow.framework"
             BlueprintName = "ReportWindow"
             ReferencedContainer = "container:../reportwindow/ReportWindow.xcodeproj">
          </BuildableReference>
