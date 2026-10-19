@@ -784,8 +784,8 @@ exit:
 #endif
     }
     else if( self.mode == ILReportWindowErrorMode || self.mode == ILReportWindowExceptionMode) { // user prompted hit submit button
-#ifdef DEBUG
-        exit(-1);
+#if defined(DEBUG) || !IL_APP_KIT
+        exit(-1); // an iOS app can't relaunch itself
 #else
         [ILReportWindow restartApp];
 #endif
