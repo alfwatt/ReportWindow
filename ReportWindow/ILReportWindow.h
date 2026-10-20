@@ -134,6 +134,10 @@ ILReportWindowMode;
 @property(nonatomic,retain) NSString* reportUUID;
 @property(nonatomic,retain) NSError* error;
 @property(nonatomic,retain) NSException* exception;
+/// a crash report the app collected itself, e.g. from MetricKit, shown and sent with the comments
+@property(nonatomic,retain) NSString* crashReport;
+/// a signature for the crash report, so it's reported once
+@property(nonatomic,retain) NSString* crashSignature;
 @property(nonatomic,retain) NSHTTPURLResponse* response;
 @property(nonatomic,retain) NSMutableData* responseBody;
 @property(nonatomic,assign) id exceptionDelegate;
@@ -200,6 +204,8 @@ ILReportWindowMode;
 // MARK: - Factory Methods
 
 + (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath;
+/// a report of a crash the app collected itself, e.g. from MetricKit on iOS, which can't read the system's crash reports
++ (instancetype) windowForCrashReport:(NSString*) crashReport signature:(NSString*) signature;
 + (instancetype) windowForError:(NSError*) error;
 + (instancetype) windowForException:(NSException*) exception;
 + (instancetype) windowForBug;

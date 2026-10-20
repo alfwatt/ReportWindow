@@ -416,64 +416,64 @@ exit:
 
 // MARK: - Factory Methods
 
-+ (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath {
+/// a report window from the platform's nib
++ (instancetype) reportWindow {
 #if IL_APP_KIT
-    ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
+    return [ILReportWindow.alloc initWithWindowNibName:self.className];
+#elif IL_UI_KIT
+    return [ILReportWindow.alloc initWithNibName:NSStringFromClass(self) bundle:[NSBundle bundleForClass:self]];
+#endif
+}
+
++ (instancetype) windowForSystemCrashReport:(NSString*) crashReportPath {
+    ILReportWindow* window = [self reportWindow];
     window.mode = ILReportWindowCrashMode;
     return window;
-#else
-    return nil; // TODO
-#endif
+}
+
++ (instancetype) windowForCrashReport:(NSString*) crashReport signature:(NSString*) signature {
+    ILReportWindow* window = [self reportWindow];
+    window.mode = ILReportWindowCrashMode;
+    window.crashReport = crashReport;
+    window.crashSignature = signature;
+    return window;
 }
 
 + (instancetype) windowForError:(NSError*) error {
-#if IL_APP_KIT
-    ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
-    
-    if ([[error.userInfo objectForKey:ILReportWindowTreatErrorAsBugKey] boolValue]) {
-        window.mode = ILReportWindowBugMode;
-    }
-    else {
-        window.mode = ILReportWindowErrorMode;
-    }
-
+    ILReportWindow* window = [self reportWindow];
+    window.mode = ([[error.userInfo objectForKey:ILReportWindowTreatErrorAsBugKey] boolValue] ? ILReportWindowBugMode : ILReportWindowErrorMode);
     window.error = error;
-
     return window;
-#else
-    return nil; // TODO
-#endif
 }
 
 + (instancetype) windowForException:(NSException*) exception {
-#if IL_APP_KIT
-    ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
+    ILReportWindow* window = [self reportWindow];
     window.mode = ILReportWindowExceptionMode;
     window.exception = exception;
     return window;
-#else
-    return nil; /// TODO
-#endif
 }
 
 + (instancetype) windowForBug {
-#if IL_APP_KIT
-    ILReportWindow* window = [ILReportWindow.alloc initWithWindowNibName:self.className];
+    ILReportWindow* window = [self reportWindow];
     window.mode = ILReportWindowBugMode;
     return window;
-#else
-    return nil; /// TODO
-#endif
 }
 
 + (NSDictionary*) commentsAttributes {
     static NSDictionary* commentsAttributes;
     if (!commentsAttributes) {
+#if IL_APP_KIT
         commentsAttributes = @{
             NSFontAttributeName: [ILFont fontWithName:@"Menlo" size:9],
             NSBackgroundColorAttributeName: ILColor.controlBackgroundColor,
             NSForegroundColorAttributeName: ILColor.controlTextColor
         };
+#elif IL_UI_KIT // on the text view's background, in the system's colors
+        commentsAttributes = @{
+            NSFontAttributeName: [UIFont monospacedSystemFontOfSize:[UIFont preferredFontForTextStyle:UIFontTextStyleCaption1].pointSize weight:UIFontWeightRegular],
+            NSForegroundColorAttributeName: UIColor.labelColor
+        };
+#endif
     }
     return commentsAttributes;
 }
@@ -504,7 +504,7 @@ exit:
     NSString* reportSignature = nil;
 
     if (self.mode == ILReportWindowCrashMode) {
-        reportSignature = [ILReportWindow latestSystemCrashReport];
+        reportSignature = (self.crashSignature ?: [ILReportWindow latestSystemCrashReport]);
     }
     else if (self.mode == ILReportWindowExceptionMode) {
         reportSignature = [ILReportWindow exceptionSignature:self.exception];
@@ -524,9 +524,9 @@ exit:
 - (void) runModal {
     NSString* reportSignature = self.reportSignature; // snapshot the value
     
-    if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowIgnoreKey] 
-        && self.mode != ILReportWindowErrorMode) {
-        return; // quietly ignore reports if the user doesn't care
+    if ([NSUserDefaults.standardUserDefaults boolForKey:ILReportWindowIgnoreKey]
+        && self.mode != ILReportWindowErrorMode && self.mode != ILReportWindowBugMode) {
+        return; // quietly ignore crash and exception reports if the user doesn't care, the user asked for a bug report
     }
     else if (reportSignature && [ILReportWindow isFeatureEnabled:ILReportWindowSuppressDuplicatesKey]
       && [[NSUserDefaults.standardUserDefaults arrayForKey:ILReportWindowReportedSignaturesKey] containsObject:reportSignature]) {
@@ -550,6 +550,25 @@ exit:
         [super showWindow:self];
         [self.window orderFrontRegardless];
         self.modalSession = [NSApp beginModalSessionForWindow:self.window];
+#elif IL_UI_KIT
+        // present over the front-most view controller of the key window
+        UIViewController* presenter = nil;
+        for (UIScene* scene in UIApplication.sharedApplication.connectedScenes) {
+            if ([scene isKindOfClass:UIWindowScene.class] && scene.activationState == UISceneActivationStateForegroundActive) {
+                presenter = ((UIWindowScene*)scene).keyWindow.rootViewController;
+                break;
+            }
+        }
+        while (presenter.presentedViewController) {
+            presenter = presenter.presentedViewController;
+        }
+        if (presenter) { // a sheet with cancel and send in its navigation bar
+            UINavigationController* sheet = [UINavigationController.alloc initWithRootViewController:self];
+            sheet.modalPresentationStyle = UIModalPresentationPageSheet;
+            sheet.modalInPresentation = YES; // dismissed by cancel or send
+            [presenter presentViewController:sheet animated:YES completion:nil];
+        }
+        else NSLog(@"%@ no window to present the report in", self.class);
 #endif
     }
     else NSLog(@"%@ please configure a %@ in your apps Info.plist", self.class, ILReportWindowSubmitURLKey);
@@ -562,22 +581,6 @@ exit:
     self.reportUUID = [NSString stringWithString:CFBridgingRelease(CFUUIDCreateString(kCFAllocatorDefault,uuid))];
     if(uuid) CFRelease(uuid);
 
-#ifdef PL_CRASH_COMPATABLE
-    if (self.reporter) {
-        NSError* prepError = nil;
-        // either pull the pending report of create a new one
-        if (self.reporter.hasPendingCrashReport ) {
-            self.crashData = [self.reporter loadPendingCrashReportDataAndReturnError:&prepError];
-        }
-        else {
-            self.crashData = [self.reporter generateLiveReportAndReturnError:&prepError];
-        }
-        
-        if (!self.crashData) {
-            NSLog(@"%@ error when perparing report data: %@", self.class, prepError);
-        }
-    }
-#endif
 }
 
 // http://tools.ietf.org/html/rfc1867
@@ -602,17 +605,6 @@ exit:
         [requestBody appendString:encodedComments];
         [requestBody appendString:@"\r\n"];
 
-#ifdef PL_CRASH_COMPATABLE
-        if (self.crashData) { // send the crash report data as the next attachment
-            NSString* crashFileName = [self.reportUUID stringByAppendingPathExtension:@"crashreport"];
-
-            [requestBody appendString:boundaryLine];
-            [requestBody appendString:[NSString stringWithFormat:@"Content-Disposition: attachment; name=\"report\"; filename=\"%@\"\r\n",crashFileName]];
-            [requestBody appendString:@"Content-Transfer-Encoding: base64\r\n\r\n"];
-            [requestBody appendString:[self.crashData base64EncodedStringWithOptions:NSDataBase64Encoding76CharacterLineLength]];
-            [requestBody appendString:@"\r\n"];
-        }
-#endif
     
         // TODO send any text attachments in the report
 
@@ -636,14 +628,6 @@ exit:
 }
 
 - (void) emailReportTo:(NSURL*) mailtoURL {
-#ifdef PL_CRASH_COMPATABLE
-    NSError* emailError = nil;
-    NSData* reportData = (self.reporter.hasPendingCrashReport
-                         ?[self.reporter loadPendingCrashReportDataAndReturnError:&emailError]
-                         :[self.reporter generateLiveReportAndReturnError:&emailError]);
-    attachmentFilePath = [NSTemporaryDirectory() stringByAppendingPathComponent:[self.reportUUID stringByAppendingPathExtension:@"ILCrashreport"]];
-    [reportData writeToFile:attachmentFilePath atomically:NO];
-#endif
     
 #ifdef SCRIPTING_SUPPORT
     /* set ourself as the delegate to receive any errors */
@@ -790,16 +774,26 @@ exit:
         [ILReportWindow restartApp];
 #endif
     }
-#if IL_APP_KIT
     else {
-        [self close]; // just close in the case of an exception or bug report
-    }
+#if IL_APP_KIT
+        [self close]; // just close in the case of a crash or bug report
+#elif IL_UI_KIT
+        [self dismissViewControllerAnimated:YES completion:nil];
 #endif
+    }
 }
 
 // MARK: - NSNibAwakening
 
 - (void) awakeFromNib {
+    [super awakeFromNib];
+#if IL_APP_KIT
+    [self setupReport];
+#endif
+}
+
+/// fill in the window for the report's mode and gather the report, from the window's nib on the Mac, when the view loads on iOS
+- (void) setupReport {
     // setup the headline from the app name and event message
     NSString* appName = [NSBundle.mainBundle.infoDictionary objectForKey:(NSString*)kCFBundleNameKey];
  
@@ -906,7 +900,8 @@ exit:
     self.remember.enabled = NO;
 #endif
 
-    // fill in the comments section
+    // fill in the comments section, replacing the nib's sample text
+    [self.comments.textStorage setAttributedString:[NSAttributedString.alloc initWithString:@""]];
     [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:ILLocalizedString(ILReportWindowCommentsString) attributes:ILReportWindow.commentsAttributes]];
     
     // if the error wasn't explicity set, grab the last one
@@ -918,6 +913,11 @@ exit:
     if (self.exception) {
         [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:@"\n\n- Exception -\n\n" attributes:ILReportWindow.commentsAttributes]];
         [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:[ILReportWindow exceptionReport:self.exception] attributes:ILReportWindow.commentsAttributes]];
+    }
+
+    if (self.crashReport) { // a report the app collected, e.g. from MetricKit
+        [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:@"\n\n- Crash Report -\n\n" attributes:ILReportWindow.commentsAttributes]];
+        [self.comments.textStorage appendAttributedString:[NSAttributedString.alloc initWithString:self.crashReport attributes:ILReportWindow.commentsAttributes]];
     }
 
     if ([ILReportWindow isFeatureEnabled:ILReportWindowIncludeDefaultsKey]) {
@@ -933,6 +933,7 @@ exit:
     self.gatherQueue = [NSOperationQueue new];
     self.gatherQueue.maxConcurrentOperationCount = 1;
 
+#if IL_APP_KIT // iOS apps can't read the system's crash reports, the app passes its own in crashReport
     // gather crash reports
     [self.gatherQueue addOperationWithBlock:^{
         NSString* reportPath = [ILReportWindow latestSystemCrashReport];
@@ -962,6 +963,7 @@ exit:
             }];
         }
     }];
+#endif
 
     if ([ILReportWindow isFeatureEnabled:ILReportWindowIncludeWindowScreenshotsKey]) {
         [self.gatherQueue addOperationWithBlock:^{
@@ -1030,9 +1032,118 @@ exit:
 #endif
         }];
     }];
-    
-    [super awakeFromNib];
 }
+
+#if IL_UI_KIT
+// MARK: - UIViewController
+
+/// a view controller's nib doesn't awaken its owner's report, set it up when the view loads,
+/// then lay out the nib's controls as an inset grouped form, with cancel and send in the navigation bar
+- (void) viewDidLoad {
+    [super viewDidLoad];
+    [self setupReport];
+    [self layoutForm];
+}
+
+- (void) layoutForm {
+    UIView* root = self.view;
+    UILabel* commentsCaption = [root viewWithTag:3];
+    for (UIView* subview in root.subviews.copy) { // drop the nib's layout
+        [subview removeFromSuperview];
+    }
+    root.backgroundColor = UIColor.systemGroupedBackgroundColor;
+
+    // the headline is the title, cancel and send are in the navigation bar, enabled as the buttons are
+    self.navigationItem.title = self.headline.text;
+    UIBarButtonItem* cancelItem = [UIBarButtonItem.alloc initWithTitle:[self.cancel titleForState:UIControlStateNormal]
+        style:UIBarButtonItemStylePlain target:self action:@selector(onCancel:)];
+    UIBarButtonItem* sendItem = [UIBarButtonItem.alloc initWithTitle:[self.send titleForState:UIControlStateNormal]
+        style:UIBarButtonItemStyleDone target:self action:@selector(onSend:)];
+    sendItem.enabled = self.send.enabled;
+    self.navigationItem.leftBarButtonItem = cancelItem;
+    self.navigationItem.rightBarButtonItem = sendItem;
+    [self.send addObserver:self forKeyPath:@"enabled" options:0 context:NULL];
+    [self.cancel addObserver:self forKeyPath:@"enabled" options:0 context:NULL];
+
+    // the subhead explains what's sent
+    self.subhead.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.subhead.textColor = UIColor.secondaryLabelColor;
+    self.subhead.numberOfLines = 0;
+
+    // name and email in one rounded group, like a settings section
+    self.fullname.borderStyle = UITextBorderStyleNone;
+    self.fullname.textContentType = UITextContentTypeName;
+    self.emailaddress.borderStyle = UITextBorderStyleNone;
+    self.emailaddress.textContentType = UITextContentTypeEmailAddress;
+    self.emailaddress.keyboardType = UIKeyboardTypeEmailAddress;
+    self.emailaddress.autocapitalizationType = UITextAutocapitalizationTypeNone;
+    self.emailaddress.autocorrectionType = UITextAutocorrectionTypeNo;
+    UIView* separator = UIView.new;
+    separator.backgroundColor = UIColor.separatorColor;
+    UIStackView* fields = [UIStackView.alloc initWithArrangedSubviews:@[self.fullname, separator, self.emailaddress]];
+    fields.axis = UILayoutConstraintAxisVertical;
+    fields.layoutMarginsRelativeArrangement = YES;
+    fields.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(0, 16, 0, 0);
+    fields.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    fields.layer.cornerRadius = 10;
+
+    // the comments and the report below them
+    commentsCaption.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    commentsCaption.textColor = UIColor.secondaryLabelColor;
+    commentsCaption.numberOfLines = 0;
+    self.comments.backgroundColor = UIColor.secondarySystemGroupedBackgroundColor;
+    self.comments.layer.cornerRadius = 10;
+    self.comments.textContainerInset = UIEdgeInsetsMake(12, 12, 12, 12);
+
+    // the progress and status while the report is gathered and sent
+    self.progress.hidesWhenStopped = YES;
+    self.status.font = [UIFont preferredFontForTextStyle:UIFontTextStyleFootnote];
+    self.status.textColor = UIColor.secondaryLabelColor;
+    UIStackView* statusRow = [UIStackView.alloc initWithArrangedSubviews:@[self.progress, self.status]];
+    statusRow.spacing = 8;
+
+    UIStackView* form = [UIStackView.alloc initWithArrangedSubviews:@[self.subhead, fields, commentsCaption ?: UIView.new, self.comments, statusRow]];
+    form.axis = UILayoutConstraintAxisVertical;
+    form.spacing = 8;
+    [form setCustomSpacing:24 afterView:self.subhead];
+    [form setCustomSpacing:24 afterView:fields];
+    form.layoutMarginsRelativeArrangement = YES;
+    form.directionalLayoutMargins = NSDirectionalEdgeInsetsMake(16, 20, 16, 20);
+    form.translatesAutoresizingMaskIntoConstraints = NO;
+    [root addSubview:form];
+
+    for (UIView* view in @[self.fullname, self.emailaddress, separator, self.subhead, commentsCaption ?: UIView.new, self.comments, statusRow]) {
+        view.translatesAutoresizingMaskIntoConstraints = NO;
+    }
+    [NSLayoutConstraint activateConstraints:@[
+        [form.topAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.topAnchor],
+        [form.leadingAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.leadingAnchor],
+        [form.trailingAnchor constraintEqualToAnchor:root.safeAreaLayoutGuide.trailingAnchor],
+        [form.bottomAnchor constraintEqualToAnchor:root.keyboardLayoutGuide.topAnchor], // the comments shrink above the keyboard
+        [self.fullname.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+        [self.emailaddress.heightAnchor constraintGreaterThanOrEqualToConstant:44],
+        [separator.heightAnchor constraintEqualToConstant:1.0 / UIScreen.mainScreen.scale],
+        [self.comments.heightAnchor constraintGreaterThanOrEqualToConstant:120]
+    ]];
+    [self.comments setContentHuggingPriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
+    [self.comments setContentCompressionResistancePriority:UILayoutPriorityDefaultLow forAxis:UILayoutConstraintAxisVertical];
+}
+
+/// keep the navigation bar's cancel and send enabled as the buttons are
+- (void) observeValueForKeyPath:(NSString*) keyPath ofObject:(id) object change:(NSDictionary*) change context:(void*) context {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        self.navigationItem.rightBarButtonItem.enabled = self.send.enabled;
+        self.navigationItem.leftBarButtonItem.enabled = self.cancel.enabled;
+    });
+}
+
+- (void) dealloc {
+    if (self.navigationItem.rightBarButtonItem) {
+        [self.send removeObserver:self forKeyPath:@"enabled"];
+        [self.cancel removeObserver:self forKeyPath:@"enabled"];
+    }
+}
+#endif
 
 // MARK: - NSWindowDelegate
 #if IL_APP_KIT
@@ -1074,6 +1185,8 @@ exit:
     
 #if IL_APP_KIT
     [self close]; // user canceled or ignored, immediate close
+#elif IL_UI_KIT
+    [self dismissViewControllerAnimated:YES completion:nil];
 #endif
 }
 
@@ -1171,6 +1284,13 @@ exit:
 }
 
 - (void) URLSession:(NSURLSession*)session task:(NSURLSessionTask*)task didCompleteWithError:(NSError*)error {
+    if (!NSThread.isMainThread) { // the session's delegate queue is in the background, the window is updated on the main queue
+        dispatch_async(dispatch_get_main_queue(), ^{
+            [self URLSession:session task:task didCompleteWithError:error];
+        });
+        return;
+    }
+
     if ([task.response isKindOfClass:[NSHTTPURLResponse class]]) {
         NSHTTPURLResponse* httpResponse = (NSHTTPURLResponse*)task.response;
         
