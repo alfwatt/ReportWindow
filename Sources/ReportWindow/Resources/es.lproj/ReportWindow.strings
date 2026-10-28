@@ -33,3 +33,10 @@
 
 "ILReportWindowRestartInString" = "Restart in";/**/
 "ILReportWindowSecondsString" = "seconds";/**/
+
+"ILReportWindowNameString" = "Nombre";
+"ILReportWindowNamePlaceholderString" = "Su nombre";
+"ILReportWindowEmailPlaceholderString" = "sunombre@example.com";
+"ILReportWindowCommentsCaptionString" = "Comentarios, detalles de problema y configuración de sistema";
+"ILReportWindowAutoSubmitString" = "Enviar informes automáticamente";
+"ILReportWindowBuildingReportString" = "Generando informe…";

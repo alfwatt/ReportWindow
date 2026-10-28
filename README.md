@@ -14,37 +14,43 @@ Visit our [Patreon Page](https://www.patreon.com/istumblerlabs) and patronize us
 
 ## Usage
 
-Indlude ReportWindow.framework and ExceptionHandling.framework in your application project.
+ReportWindow is a Swift framework for macOS and iOS, its window and form are built in code.
+
+With Swift Package Manager add the package to your project or `Package.swift`:
+
+    .package(url: "https://github.com/alfwatt/ReportWindow.git", from: "2.0.0")
+
+Or add ReportWindow.xcodeproj to your workspace and link ReportWindow.framework, the macOS build links ExceptionHandling.framework.
 
 
 ## Configuration
 
 By adding specific keys to your Application's Info.plist file you can control the behavoiur of the ReportWindow.
-The two critical keys give the URL and Email address to submit reports to, at least one must be set.
+`ILReportWindowSubmitURLKey` must be set for the window to be presented:
 
-    /// @const ILReportWindowSubmitURLKey if set in the bundle's info dictionary
-    /// the url to submit the crash report to, can be an http:, https:, or mailto: url
-    extern NSString* const ILReportWindowSubmitURLKey;
+- `ILReportWindowSubmitURLKey` (`ILReportWindow.submitURLKey`) the http: or https: url to post reports to
+- `ILReportWindowSuppressDuplicatesKey` report each crash, exception and error once
+- `ILReportWindowIncludeSyslogKey` include the app's messages from the system log (macOS)
+- `ILReportWindowIncludeDefaultsKey` include the app's preferences
+- `ILReportWindowAutoRestartSecondsKey` the seconds before an automatically submitted report restarts the app, 60 by default
 
-    /// @const ILReportWindowSubmitEmailKey if set the backup email for submissions,
-    /// the primary URL is http and the user declines to upload
-    extern NSString* const ILReportWindowSubmitEmailKey;
+Only set the syslog and defaults keys if your log output and defaults contain no user identifying information,
+the user's defaults can turn them off.
 
-Once one of both of those keys are set, either change your Applications base class from NSApplication to
-ILReportingApplication or specifcy ILReportingApplication as the NSPrincipalClass in your apps Info.plist.
+On macOS specify ILReportingApplication as the NSPrincipalClass in your app's Info.plist, and hook up a menu item
+titled 'Report Bug…' to its action:
 
-You should also hook up a menu item titled 'Report Bug..' to the IBOutlet on ILReportingApplication:
+    @IBAction func reportBug(_ sender: Any?)
 
-    - (IBAction) reportBug:(id) sender;
-
-You can then test the framework and your CGI installation by holding down the following keys when calling
-reportBug:
+You can then test the framework and your CGI installation by holding down the following keys when calling `reportBug`:
 
 - Option - Raise a Test Exception
 - Option + Shift - Raise a Handled Test Exception
 - Control - Report a Test Error
 - Control + Shift - Report a Test Error with Recovery Options
-- Control + Option - Immediatly Crash the App
+
+On iOS present a report with `ILReportWindow.forBug().runModal()`, or a crash the app collected, e.g. from MetricKit,
+with `ILReportWindow.forCrashReport(_:signature:)`.
 
 
 ## Classes
@@ -69,6 +75,7 @@ Spanish translation by Juan Pablo Atienza Martínez
 
 ## Release History
 
+### 2.0 - Swift, Swift Package Manager, no Screenshots
 ### 1.4 - ES Translation
 ### 1.3 - macOS 10.10 Support
 ### 1.2 - Remove Email Reporting Method
@@ -80,7 +87,7 @@ Spanish translation by Juan Pablo Atienza Martínez
 
     The MIT License (MIT)
 
-    Copyright © 2014-2024 Alf Watt
+    Copyright © 2014-2026 Alf Watt
 
     Permission is hereby granted, free of charge, to any person obtaining a copy
     of this software and associated documentation files (the "Software"), to deal
