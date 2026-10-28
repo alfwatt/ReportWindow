@@ -7,14 +7,14 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		753C13CD3054845F008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
+		7552D96621619DC3004FF8C8 /* ReportWindow.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7552D96321619DC2004FF8C8 /* ReportWindow.strings */; };
 		A1000001000000000000B001 /* ILReportWindow.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A001 /* ILReportWindow.swift */; };
 		A1000001000000000000B002 /* ILReportWindow+macOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A002 /* ILReportWindow+macOS.swift */; };
 		A1000001000000000000B003 /* ILReportWindow+iOS.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A003 /* ILReportWindow+iOS.swift */; };
 		A1000001000000000000B004 /* ILReportingApplication.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A004 /* ILReportingApplication.swift */; };
 		A1000001000000000000B005 /* ILExceptionRecovery.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A005 /* ILExceptionRecovery.swift */; };
-		753C13CD3054845F008338B2 /* KitBridge.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 753C13A130548394008338B2 /* KitBridge.framework */; };
 		A1000001000000000000B010 /* ExceptionHandling.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = A1000001000000000000A010 /* ExceptionHandling.framework */; platformFilters = (macos, ); };
-		7552D96621619DC3004FF8C8 /* ReportWindow.strings in Resources */ = {isa = PBXBuildFile; fileRef = 7552D96321619DC2004FF8C8 /* ReportWindow.strings */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -35,19 +35,22 @@
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXFileReference section */
-		A1000001000000000000A001 /* ILReportWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportWindow.swift"; sourceTree = "<group>"; };
-		A1000001000000000000A002 /* ILReportWindow+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportWindow+macOS.swift"; sourceTree = "<group>"; };
-		A1000001000000000000A003 /* ILReportWindow+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportWindow+iOS.swift"; sourceTree = "<group>"; };
-		A1000001000000000000A004 /* ILReportingApplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportingApplication.swift"; sourceTree = "<group>"; };
-		A1000001000000000000A005 /* ILExceptionRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILExceptionRecovery.swift"; sourceTree = "<group>"; };
 		7552D96421619DC2004FF8C8 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/ReportWindow.strings; sourceTree = "<group>"; };
 		7552D96521619DC2004FF8C8 /* es */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = es; path = es.lproj/ReportWindow.strings; sourceTree = "<group>"; };
-		7552D97221619E81004FF8C8 /* crash.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = crash.py; sourceTree = "<group>"; };
-		7552D97321619E81004FF8C8 /* crash.php */ = {isa = PBXFileReference; lastKnownFileType = text.script.php; path = crash.php; sourceTree = "<group>"; };
 		758ADC6619C622FD007C9194 /* README.md */ = {isa = PBXFileReference; lastKnownFileType = text; lineEnding = 0; path = README.md; sourceTree = "<group>"; xcLanguageSpecificationIdentifier = xcode.lang.markdown; };
 		75AF8E6519A8F5AC003D7B46 /* ReportWindow.framework */ = {isa = PBXFileReference; explicitFileType = wrapper.framework; includeInIndex = 0; path = ReportWindow.framework; sourceTree = BUILT_PRODUCTS_DIR; };
 		75AF8E6919A8F5AC003D7B46 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
-		75D2C058216C69E8005B4D5C /* crash.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = crash.js; sourceTree = "<group>"; };
+		75D9CBF5309259EF007158DA /* crash.js */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.javascript; path = crash.js; sourceTree = "<group>"; };
+		75D9CBF6309259EF007158DA /* crash.php */ = {isa = PBXFileReference; lastKnownFileType = text.script.php; path = crash.php; sourceTree = "<group>"; };
+		75D9CBF7309259EF007158DA /* crash.py */ = {isa = PBXFileReference; lastKnownFileType = text.script.python; path = crash.py; sourceTree = "<group>"; };
+		75D9CBF8309259EF007158DA /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
+		75D9CBF9309259EF007158DA /* ReportCGI */ = {isa = PBXFileReference; lastKnownFileType = wrapper; path = ReportCGI; sourceTree = "<group>"; };
+		75D9CBFA309259EF007158DA /* test.sh */ = {isa = PBXFileReference; lastKnownFileType = text.script.sh; path = test.sh; sourceTree = "<group>"; };
+		A1000001000000000000A001 /* ILReportWindow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ILReportWindow.swift; sourceTree = "<group>"; };
+		A1000001000000000000A002 /* ILReportWindow+macOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportWindow+macOS.swift"; sourceTree = "<group>"; };
+		A1000001000000000000A003 /* ILReportWindow+iOS.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ILReportWindow+iOS.swift"; sourceTree = "<group>"; };
+		A1000001000000000000A004 /* ILReportingApplication.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ILReportingApplication.swift; sourceTree = "<group>"; };
+		A1000001000000000000A005 /* ILExceptionRecovery.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ILExceptionRecovery.swift; sourceTree = "<group>"; };
 		A1000001000000000000A010 /* ExceptionHandling.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = ExceptionHandling.framework; path = System/Library/Frameworks/ExceptionHandling.framework; sourceTree = SDKROOT; };
 		A1000001000000000000A011 /* Package.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Package.swift; sourceTree = "<group>"; };
 		D3FA034921AE13030056280B /* KitBridge.xcodeproj */ = {isa = PBXFileReference; lastKnownFileType = "wrapper.pb-project"; name = KitBridge.xcodeproj; path = ../KitBridge/KitBridge.xcodeproj; sourceTree = "<group>"; };
@@ -74,24 +77,14 @@
 			path = Resources;
 			sourceTree = "<group>";
 		};
-		7552D97121619E81004FF8C8 /* cgi-bin */ = {
-			isa = PBXGroup;
-			children = (
-				7552D97221619E81004FF8C8 /* crash.py */,
-				7552D97321619E81004FF8C8 /* crash.php */,
-				75D2C058216C69E8005B4D5C /* crash.js */,
-			);
-			path = "cgi-bin";
-			sourceTree = "<group>";
-		};
 		75AF8E5919A8F55E003D7B46 = {
 			isa = PBXGroup;
 			children = (
 				758ADC6619C622FD007C9194 /* README.md */,
 				A1000001000000000000A011 /* Package.swift */,
-				75AF8E6719A8F5AC003D7B46 /* ReportWindow */,
-				7552D97121619E81004FF8C8 /* cgi-bin */,
+				75AF8E6719A8F5AC003D7B46 /* Sources/ReportWindow */,
 				75AF8E8619A8F658003D7B46 /* Frameworks */,
+				75D9CBFB309259EF007158DA /* cgi-bin */,
 				75AF8E6619A8F5AC003D7B46 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -104,7 +97,7 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
-		75AF8E6719A8F5AC003D7B46 /* ReportWindow */ = {
+		75AF8E6719A8F5AC003D7B46 /* Sources/ReportWindow */ = {
 			isa = PBXGroup;
 			children = (
 				A1000001000000000000A001 /* ILReportWindow.swift */,
@@ -125,6 +118,19 @@
 				A1000001000000000000A010 /* ExceptionHandling.framework */,
 			);
 			name = Frameworks;
+			sourceTree = "<group>";
+		};
+		75D9CBFB309259EF007158DA /* cgi-bin */ = {
+			isa = PBXGroup;
+			children = (
+				75D9CBF5309259EF007158DA /* crash.js */,
+				75D9CBF6309259EF007158DA /* crash.php */,
+				75D9CBF7309259EF007158DA /* crash.py */,
+				75D9CBF8309259EF007158DA /* README.md */,
+				75D9CBF9309259EF007158DA /* ReportCGI */,
+				75D9CBFA309259EF007158DA /* test.sh */,
+			);
+			path = "cgi-bin";
 			sourceTree = "<group>";
 		};
 		D3FA034A21AE13030056280B /* Products */ = {
@@ -376,7 +382,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Sources/ReportWindow/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",
@@ -438,7 +444,7 @@
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				INFOPLIST_FILE = Sources/ReportWindow/Info.plist;
 				INSTALL_PATH = "$(LOCAL_LIBRARY_DIR)/Frameworks";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				IPHONEOS_DEPLOYMENT_TARGET = "$(RECOMMENDED_IPHONEOS_DEPLOYMENT_TARGET)";
 				LD_RUNPATH_SEARCH_PATHS = (
 					"$(inherited)",
 					"@executable_path/../Frameworks",

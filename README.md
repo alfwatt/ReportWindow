@@ -53,6 +53,11 @@ On iOS present a report with `ILReportWindow.forBug().runModal()`, or a crash th
 with `ILReportWindow.forCrashReport(_:signature:)`.
 
 
+## Servers
+
+`cgi-bin` has a Swift CGI that builds on Linux, and Python, PHP and Node versions, to accept the reports, see its README.
+
+
 ## Classes
 
 ### ILReportWindow

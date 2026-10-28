@@ -1,0 +1,108 @@
+#!/bin/bash
+# posts the same reports to each of the scripts and checks the answers and saved reports, run it on Linux:
+#     ./test.sh /path/to/report-cgi
+# needs python3, php and node, the Swift CGI is built with: swift build -c release --package-path ReportCGI
+set -u
+here="$(cd "$(dirname "$0")" && pwd)"
+swift_cgi="${1:-$here/ReportCGI/.build/release/report-cgi}"
+work="$(mktemp -d)"
+trap 'kill $(jobs -p) 2>/dev/null; rm -rf "$work"' EXIT
+failures=0
+
+# a sendmail that keeps the last mail, to check its headers
+printf '#!/bin/sh\ncat > "%s/mail"\n' "$work" > "$work/sendmail"
+chmod +x "$work/sendmail"
+mail_to=reports@example.com
+
+# what ReportWindow sends, the comments percent encoded with URLQueryAllowed: + & = stay as they are
+comments=$'please enter any comments here + & = 100% ✓\n\n- Error -\n\nnet.istumbler.labs: -1'
+encoded="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe="!$&\x27()*+,;=:@/?-._~"), end="")' "$comments")"
+# the from: line ReportWindow starts with when the user gives a name and email
+from_encoded="$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1], safe="!$&\x27()*+,;=:@/?-._~"), end="")' "from: Test User <user@example.com>"$'\n\n'"$comments")"
+form="comments=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote_plus(sys.argv[1]), end="")' "$comments")"
+
+check() { # name, expected, actual
+    if [ "$2" == "$3" ]; then echo "  ok   $1"; else echo "  FAIL $1: expected [$2] got [$3]"; failures=$((failures + 1)); fi
+}
+
+# a CGI: method, content type, body -> status line, then the saved report's comments
+run_cgi() {
+    local cgi="$1" method="$2" type="$3" body="$4" dir="$5"
+    printf '%s' "$body" | env -i PATH="$PATH" REQUEST_METHOD="$method" CONTENT_TYPE="$type" CONTENT_LENGTH="${#body}" \
+        REMOTE_ADDR=192.0.2.1 HTTP_USER_AGENT=test REPORTS_DIR="$dir" REPORT_ERROR_PAGE="${ERROR_PAGE:-}" \
+        REPORT_EMAIL="$mail_to" SENDMAIL="$work/sendmail" $cgi 2>/dev/null \
+        | sed -n '1s/^Status: \([0-9]*\).*/\1/p'
+}
+
+# a server: method, content type, body -> status
+run_http() {
+    local url="$1" method="$2" type="$3" body="$4"
+    curl -s -o /dev/null -w '%{http_code}' -X "$method" -H "Content-Type: $type" -H "User-Agent: test" --data-binary "$body" "$url"
+}
+
+reply_to() { # the last mail's Reply-To
+    tr -d '\r' < "$work/mail" | sed -n '1,/^$/s/^Reply-To: //p'
+}
+
+saved_comments() { # the report after its headers
+    local file; file="$(ls -t "$1"/*.log 2>/dev/null | head -1)"
+    [ -n "$file" ] && sed '1,/^$/d' "$file" | head -c -1
+}
+
+test_one() { # name, runner, target
+    local name="$1" runner="$2" target="$3"; local dir="$work/$name"
+    mkdir -p "$dir"
+    echo "$name"
+    check "post text/plain" 200 "$($runner "$target" POST text/plain "$encoded" "$dir")"
+    check "saved comments" "$comments" "$(saved_comments "$dir")"
+    check "no reply-to" "" "$(reply_to)"
+    check "post with from" 200 "$($runner "$target" POST text/plain "$from_encoded" "$dir")"
+    check "reply-to" user@example.com "$(reply_to)"
+    rm -f "$dir"/*.log
+    check "post form" 200 "$($runner "$target" POST application/x-www-form-urlencoded "$form" "$dir")"
+    check "saved form comments" "$comments" "$(saved_comments "$dir")"
+    check "get" 405 "$($runner "$target" GET text/plain "" "$dir")"
+    check "empty" 400 "$($runner "$target" POST text/plain "" "$dir")"
+    check "oversize" 413 "$($runner "$target" POST text/plain "$(head -c 1000001 /dev/zero | tr '\0' a)" "$dir")"
+    chmod a-w "$dir"
+    check "unwritable" 500 "$($runner "$target" POST text/plain "$encoded" "$dir")"
+    chmod u+w "$dir"
+}
+
+test_one swift run_cgi "$swift_cgi"
+test_one python run_cgi "python3 $here/crash.py"
+
+# PHP and Node are servers, the reports directory is fixed when they start
+http_runner() { run_http "$1" "$2" "$3" "$4"; }
+mkdir -p "$work/php" "$work/node"
+REPORTS_DIR="$work/php" REPORT_EMAIL="$mail_to" php -d sendmail_path="$work/sendmail" -S 127.0.0.1:8471 "$here/crash.php" >/dev/null 2>&1 &
+REPORTS_DIR="$work/node" REPORT_EMAIL="$mail_to" SENDMAIL="$work/sendmail" PORT=8472 node "$here/crash.js" >/dev/null 2>&1 &
+sleep 1
+test_server() { # name, url
+    local name="$1" url="$2"; local dir="$work/$1"
+    echo "$name"
+    check "post text/plain" 200 "$(http_runner "$url" POST text/plain "$encoded")"
+    check "saved comments" "$comments" "$(saved_comments "$dir")"
+    check "no reply-to" "" "$(reply_to)"
+    check "post with from" 200 "$(http_runner "$url" POST text/plain "$from_encoded")"
+    check "reply-to" user@example.com "$(reply_to)"
+    rm -f "$dir"/*.log
+    check "post form" 200 "$(http_runner "$url" POST application/x-www-form-urlencoded "$form")"
+    check "saved form comments" "$comments" "$(saved_comments "$dir")"
+    check "get" 405 "$(curl -s -o /dev/null -w '%{http_code}' "$url")"
+    check "empty" 400 "$(http_runner "$url" POST text/plain "")"
+    check "oversize" 413 "$(head -c 1000001 /dev/zero | tr '\0' a | curl -s -o /dev/null -w '%{http_code}' -H 'Content-Type: text/plain' --data-binary @- "$url")"
+    chmod a-w "$dir"
+    check "unwritable" 500 "$(http_runner "$url" POST text/plain "$encoded")"
+    chmod u+w "$dir"
+}
+test_server php http://127.0.0.1:8471/
+test_server node http://127.0.0.1:8472/
+
+echo "error page redirect"
+ERROR_PAGE=https://example.com/error.html
+check "swift" 302 "$(run_cgi "$swift_cgi" GET text/plain "" "$work/swift")"
+check "python" 302 "$(run_cgi "python3 $here/crash.py" GET text/plain "" "$work/python")"
+
+[ $failures -eq 0 ] && echo "all passed" || echo "$failures failed"
+exit $failures

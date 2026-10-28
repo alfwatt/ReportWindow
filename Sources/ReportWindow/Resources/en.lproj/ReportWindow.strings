@@ -35,8 +35,8 @@
 "ILReportWindowSecondsString" = "seconds";
 
 "ILReportWindowNameString" = "Name";
-"ILReportWindowNamePlaceholderString" = "Your Name";
-"ILReportWindowEmailPlaceholderString" = "yourname@example.com";
+"ILReportWindowNamePlaceholderString" = "Your Name (optional)";
+"ILReportWindowEmailPlaceholderString" = "yourname@example.com (optional)";
 "ILReportWindowCommentsCaptionString" = "Comments, problem details and system configuration";
 "ILReportWindowAutoSubmitString" = "Automatically submit reports";
 "ILReportWindowBuildingReportString" = "Building Report…";

@@ -535,8 +535,21 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     }
 
     /// post the comments as plain text, the user has approved the url if it's not secure
+    /// a from: line with the name and email the user provided, if any, to start the report
+    var reporterLine: String {
+        let name = nameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = emailText.trimmingCharacters(in: .whitespacesAndNewlines)
+        switch (name.isEmpty, email.isEmpty) {
+        case (true, true): return ""
+        case (false, true): return "from: \(name)\n\n"
+        case (true, false): return "from: <\(email)>\n\n"
+        case (false, false): return "from: \(name) <\(email)>\n\n"
+        }
+    }
+
     func postReport(to url: URL) {
-        let body = Data((commentsStorage.string.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "").utf8)
+        let report = reporterLine + commentsStorage.string
+        let body = Data((report.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "").utf8)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringCacheData, timeoutInterval: 30)
         request.httpMethod = "POST"
         request.httpShouldHandleCookies = false

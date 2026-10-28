@@ -1,110 +1,96 @@
 <?php
+// Copyright © 2014-2026, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md
+//
+// accepts the reports ReportWindow posts: the comments as percent encoded text/plain, or a form with a comments field,
+// saves each to REPORTS_DIR as <serial>.log, mails it to REPORT_EMAIL if set, and answers 200 with the serial,
+// an error redirects to REPORT_ERROR_PAGE if set, which ReportWindow opens in the browser, or answers with its status
 
-// directory on the web server for storing the reports
-$reports_dir = "/var/log/crashes/";
+$reports_dir = getenv("REPORTS_DIR") ?: "/var/log/crashes";
+$report_email = getenv("REPORT_EMAIL") ?: null;
+$report_subject = getenv("REPORT_SUBJECT") ?: "Trouble Report: ";
+$error_page = getenv("REPORT_ERROR_PAGE") ?: null;
+$maximum_length = 1000000; // about a meg is a reasonable limit
 
-// success and error pages, once the report is posted
-$success = "support.html";
-$error = "error.html";
+// the time it arrived in UTC then random hex
+$received = new DateTimeImmutable("now", new DateTimeZone("UTC"));
+$serial = $received->format("Ymd-His\Z") . "-" . bin2hex(random_bytes(3));
 
-// serial number (NB: only unique if you get less than one report a second)
-$serial = date("Ymd-HisO");
-
-// email and subject of the report
-$email = "support@example.com";
-$subject = "Trouble Report: " . $serial;
-
-// email and report message content
-$message = "report: " . $serial;
-$message .= "\n\n" . urldecode($_POST["comments"]);
-$message .= "\n\nheaders:\n" . urldecode(var_export(apache_request_headers(), true));
-$message .= "\n\nfiles: " . urldecode(var_export($_FILES, true));
-
-// first log the message before any further processsing
-if( isset( $reports_dir)) {
-	$logfile = "$reports_dir/$serial.log";
-	$file = fopen($logfile,"w");
-	if( isset( $file)) {
-		fwrite($file, $message);
-		fwrite($file, "\n\nbody: \n" . file_get_contents('php://input'));
-		fclose($file);
-	}
+function respond(int $status, string $body, ?string $location = null): void {
+    http_response_code($status);
+    header("Content-Type: text/plain; charset=utf-8");
+    if ($location !== null) {
+        header("Location: $location");
+    }
+    echo "$body\n";
 }
 
-// check for errors
-
-if( isset($_FILES["report"])) {
-    if ($_FILES["report"]["size"] > 1000000) { // about a meg is a reasonable limit
-		error_log("crash report upload oversize: $serial " . $_FILES["report"]["size"]);
-		header("Location: $error?crash report upload error!");
-		return;
-	}
-	
-    if ( $_FILES["report"]["error"] > 0) { // bail out if there was an upload error
-		error_log("crash report upload error: $serial " . $_FILES["report"]["error"]);
-		header("Location: $error?crash report upload error!");
-		return;
-	}
-	
-	$report_name = $serial . "-" . $_FILES["report"]["name"];
-	$report_file = $reports_dir . $report_name;
-	
-    if (file_exists($report_file)) { // TODO use the serial number for the report file name, also log the notes
-		error_log("crash report duplicate upload: $serial " . $_FILES["report"]["error"]);
-		header("Location: $error?crash report duplicate upload: $report_name");
-		return;
-	}
+function fail(int $status, string $message): void {
+    global $serial, $error_page;
+    error_log("crash.php: $serial $status: $message"); // to the web server's error log
+    if ($error_page !== null) {
+        respond(302, $message, "$error_page?" . rawurlencode($message));
+    }
     else {
-		move_uploaded_file($_FILES["report"]["tmp_name"], $report_file);
-	}
-	
-	// log the report metadata to the web server error log
-	error_log("crash report: " . $serial 
-        . " type: " . $_FILES["report"]["type"]
-        . " size: " . $_FILES["report"]["size"]
-        . " temp: " . $_FILES["report"]["tmp_name"]
-        . " name: " . $report_file);
+        respond($status, $message);
+    }
 }
 
-// finally, send an email if configured to do so
-if( isset( $email)) {
-	// Create a random boundary
-	$boundary = base64_encode(MD5((string)rand()));
-	
-	$headers  = "From: $email\n";
-	$headers .= "X-Mailer: PHP/".phpversion()."\n";
-	$headers .= "MIME-Version: 1.0\n";
-	$headers .= "Content-Type: multipart/mixed; boundary=\"$boundary\"\n";
-	$headers .= "Content-Transfer-Encoding: 8bit\n\n";
-	$headers .= "This is a MIME encoded message.\n\n";
-	
-	$headers .= "--$boundary\n";
-	$headers .= "Content-Type: text/plain; charset=\"utf-8\"\n";
-	$headers .= "Content-Transfer-Encoding: 8bit\n\n";
-	$headers .= "$message\n\n\n";
-	
-	if( isset($_FILES["report"])) {
-		$headers .= "--$boundary\n";
-		$headers .= "Content-Type: application/octet-stream; name=\"$report_name\"\n";
-		$headers .= "Content-Transfer-Encoding: base64\n";
-		$headers .= "Content-Disposition: attachment\n\n";
-		
-		// we limited this to 1mb, so it should be OK to load into memory, probably
-		$handle = fopen($report_file, "r");
-		$report = fread($handle, filesize($report_file));
-		fclose($handle);
-		
-		$headers .= chunk_split(base64_encode($report))."\n";
-		$headers .= "--$boundary--";
-	}
-		
-	if( !mail($email, $subject, "", utf8_encode($headers))) {
-		header("Location: $error?could not send mail to: $email for case number: $serial");
-		return;
-	}
+function read_report(): ?string {
+    global $maximum_length;
+    if (($_SERVER["REQUEST_METHOD"] ?? "") !== "POST") {
+        fail(405, "reports are posted");
+        return null;
+    }
+    $length = (int)($_SERVER["CONTENT_LENGTH"] ?? 0);
+    if ($length <= 0) {
+        fail(400, "the report is empty");
+        return null;
+    }
+    if ($length > $maximum_length) {
+        fail(413, "the report is $length bytes, more than $maximum_length");
+        return null;
+    }
+
+    // a form's comments field, where + is a space, otherwise ReportWindow percent encodes the whole body, where + is a plus
+    if (str_starts_with($_SERVER["CONTENT_TYPE"] ?? "", "application/x-www-form-urlencoded")) {
+        if (!isset($_POST["comments"])) {
+            fail(400, "the form has no comments");
+            return null;
+        }
+        return $_POST["comments"];
+    }
+    return rawurldecode(file_get_contents("php://input"));
 }
 
-header("Location: $success?serial=$serial");
-return;
+$report = read_report();
+if ($report === null) {
+    return;
+}
+$message = "report: $serial\ndate: " . $received->format(DATE_ATOM)
+    . "\nremote: " . ($_SERVER["REMOTE_ADDR"] ?? "") . "\nagent: " . ($_SERVER["HTTP_USER_AGENT"] ?? "") . "\n\n$report\n";
 
-?>
+// first save the report, before anything else can go wrong
+$report_path = "$reports_dir/$serial.log";
+$file = @fopen($report_path, "x");
+if ($file === false || fwrite($file, $message) === false) {
+    error_log("crash.php: can't save $report_path");
+    fail(500, "could not save report $serial");
+    return;
+}
+fclose($file);
+error_log("crash.php: report: $serial size: " . strlen($report) . " saved: $report_path");
+
+if ($report_email !== null) {
+    // the email on the report's first line, which ReportWindow adds as from: Name <email> when the user gives one
+    $reply_to = "";
+    if (preg_match('/^from: [^\r\n]*<([^\s<>@]+@[^\s<>@]+)>$/D', explode("\n", $report, 2)[0], $match)) {
+        $reply_to = "Reply-To: $match[1]\r\n";
+    }
+    $headers = "From: $report_email\r\n{$reply_to}MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit";
+    if (!mail($report_email, $report_subject . $serial, $message, $headers)) {
+        fail(500, "could not send mail to $report_email for case number $serial");
+        return;
+    }
+}
+
+respond(200, $serial);
