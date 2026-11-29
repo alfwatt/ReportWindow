@@ -25,9 +25,10 @@ struct ReportError: Error {
     }
 }
 
-/// a file posted with the report, saved at its path under the report's folder
+/// a file posted with the report, saved at its path under the report's folder, with its own name if the part gave one
 struct Attachment {
     let path: String
+    let name: String?
     let data: Data
 }
 
@@ -80,6 +81,16 @@ func multipartBoundary(_ contentType: String) -> String? {
             boundary = String(boundary.dropFirst().dropLast())
         }
         return boundary.isEmpty ? nil : boundary
+    }
+    return nil
+}
+
+/// the value of a part's header, e.g. its Content-Description
+func headerValue(_ key: String, in headers: String) -> String? {
+    let prefix = key.lowercased() + ":"
+    for line in headers.components(separatedBy: "\r\n") where line.lowercased().hasPrefix(prefix) {
+        let value = line.dropFirst(prefix.count).trimmingCharacters(in: .whitespaces)
+        return value.isEmpty ? nil : value.removingPercentEncoding ?? value
     }
     return nil
 }
@@ -139,7 +150,7 @@ func readMultipart(_ body: Data, boundary: String) throws -> Report {
             guard paths.insert(path).inserted else {
                 throw ReportError.badRequest("the attachment \(path) is posted twice")
             }
-            attachments.append(Attachment(path: path, data: content))
+            attachments.append(Attachment(path: path, name: headerValue("Content-Description", in: headers), data: content))
         }
         else if dispositionParameter("name", in: headers) == "comments" {
             comments = String(decoding: content, as: UTF8.self)
@@ -213,28 +224,9 @@ func replyAddress(_ report: String) -> String? {
     return match.output[1].substring.map(String.init)
 }
 
-/// the names a packager gives the files it posts by their hashes, e.g. `<uuid>/<hash>.plist` is `<bundle-id>.plist`,
-/// from the `links` of each `<uuid>.lit` file posted with them
-func attachmentNames(_ attachments: [Attachment]) -> [String: String] {
-    var names: [String: String] = [:]
-    for issue in attachments where issue.path.hasSuffix(".lit") {
-        let folder = String(issue.path.dropLast(".lit".count))
-        for line in String(decoding: issue.data, as: UTF8.self).split(separator: "\n") {
-            guard let change = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
-                  let links = change["links"] as? [[String: Any]] else { continue }
-            for link in links {
-                if let file = link["file"] as? String, let name = link["name"] as? String {
-                    names["\(folder)/\(file)"] = name
-                }
-            }
-        }
-    }
-    return names
-}
-
-/// the attachment's file name in the mail, made of safe characters, as it's in a header
-func mailFileName(_ path: String, names: [String: String]) -> String {
-    let name = names[path] ?? String(path.split(separator: "/").last ?? "attachment")
+/// the attachment's file name in the mail, its own name or else the last of its path, made of safe characters, as it's in a header
+func mailFileName(_ attachment: Attachment) -> String {
+    let name = attachment.name ?? String(attachment.path.split(separator: "/").last ?? "attachment")
     let safe = String(name.map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "._- ".contains($0) ? $0 : "_" })
     return safe.isEmpty ? "attachment" : safe
 }
@@ -244,7 +236,7 @@ func mailContentType(_ name: String) -> String {
     switch (name as NSString).pathExtension.lowercased() {
     case "log", "txt", "crash", "ips", "diag", "spin", "hang": "text/plain; charset=utf-8"
     case "plist": "application/x-plist"
-    case "json", "lit": "application/json"
+    case "json": "application/json"
     case "zip": "application/zip"
     default: "application/octet-stream"
     }
@@ -255,7 +247,6 @@ func mailContentType(_ name: String) -> String {
 let maximumMailAttachments = 10_000_000
 
 func mailBody(_ message: String, attachments: [Attachment], boundary: String) -> String {
-    let names = attachmentNames(attachments)
     var attached: [Attachment] = []
     var omitted: [Attachment] = []
     var total = 0
@@ -266,7 +257,7 @@ func mailBody(_ message: String, attachments: [Attachment], boundary: String) ->
     let note = omitted.isEmpty ? "" : "\n- Too Large To Mail -\n\n" + omitted.map { "\t\($0.path) \($0.data.count)\n" }.joined()
     var body = "--\(boundary)\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n\(message)\(note)\n"
     for attachment in attached {
-        let name = mailFileName(attachment.path, names: names)
+        let name = mailFileName(attachment)
         body += "--\(boundary)\nContent-Type: \(mailContentType(name)); name=\"\(name)\"\n"
             + "Content-Disposition: attachment; filename=\"\(name)\"\nContent-Transfer-Encoding: base64\n\n"
             + attachment.data.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]) + "\n"

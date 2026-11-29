@@ -122,7 +122,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     /// the files sent with the report, listed in its comments: the system log, the latest system crash report, the app's defaults
     public internal(set) var attachments: [ILReportAttachment] = []
 
-    /// packages the attachments for the post, e.g. as a lit issue, otherwise each is posted as an `attachment` file
+    /// packages the attachments for the post, e.g. in an archive or a format of its own, otherwise each is posted as an `attachment` file
     nonisolated(unsafe) public static var packager: ILReportPackager?
 
     var gatherQueue: OperationQueue?

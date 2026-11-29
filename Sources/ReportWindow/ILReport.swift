@@ -27,12 +27,16 @@ public struct ILReportPart: Sendable {
     public let field: String
     /// the file's path relative to the report, e.g. `system.log` or `<uuid>/<hash>.log`, made of safe names
     public let filename: String?
+    /// the file's own name, when its path doesn't give it, e.g. `system.log` for `<folder>/<hash>.log`, posted as the
+    /// part's `Content-Description`, which the report server names it by in its mail
+    public let name: String?
     public let contentType: String
     public let data: Data
 
-    public init(field: String, filename: String?, contentType: String, data: Data) {
+    public init(field: String, filename: String?, name: String? = nil, contentType: String, data: Data) {
         self.field = field
         self.filename = filename
+        self.name = name
         self.contentType = contentType
         self.data = data
     }
@@ -44,6 +48,9 @@ public struct ILReportPart: Sendable {
             var header = "--\(boundary)\r\nContent-Disposition: form-data; name=\"\(quoted(part.field))\""
             if let filename = part.filename {
                 header += "; filename=\"\(quoted(filename))\""
+            }
+            if let name = part.name {
+                header += "\r\nContent-Description: \(quoted(name))"
             }
             header += "\r\nContent-Type: \(part.contentType)\r\n\r\n"
             body.append(Data(header.utf8))
@@ -103,10 +110,11 @@ public struct ILReport: Sendable {
     }
 }
 
-/// packages the report's attachments for the post, e.g. as a lit issue, set `ILReportWindow.packager` to use one
+/// packages the report's attachments for the post, e.g. in an archive or a format of its own, set `ILReportWindow.packager` to use one
 public protocol ILReportPackager {
     /// the file parts to post after the report's `comments`, in place of the attachments
     func parts(for report: ILReport) throws -> [ILReportPart]
+
 }
 
 extension ILReportWindow.Mode: CustomStringConvertible {

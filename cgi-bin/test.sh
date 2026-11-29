@@ -72,11 +72,12 @@ test_one() { # name, runner, target
 test_one swift run_cgi "$swift_cgi"
 test_one python run_cgi "python3 $here/crash.py"
 
-# what ReportWindow sends now: multipart/form-data, the comments then the files, e.g. a lit issue and its attachment
+# what ReportWindow sends now: multipart/form-data, the comments then the files, e.g. a packager's files
 boundary=ReportWindow-test
-multipart_part() { # field, filename or empty, content
+multipart_part() { # field, filename or empty, then :name for its Content-Description, content
     printf -- '--%s\r\nContent-Disposition: form-data; name="%s"' "$boundary" "$1"
-    [ -n "$2" ] && printf '; filename="%s"' "$2"
+    [ -n "$2" ] && printf '; filename="%s"' "${2%%:*}"
+    case "$2" in *:*) printf '\r\nContent-Description: %s' "${2#*:}";; esac
     printf '\r\nContent-Type: application/octet-stream\r\n\r\n%s\r\n' "$3"
 }
 multipart_post() { # dir, then field, filename and content for each part -> status
@@ -94,16 +95,15 @@ saved_file() { # dir, path -> the file saved under the newest report's folder
 
 echo "swift multipart"
 dir="$work/multipart-reports"; mkdir -p "$dir"
-lit_issue='{"lit":"new"}
-{"lit":"link","links":[{"url":"0650d6d7/vhZKGjqT.log","file":"vhZKGjqT.log","name":"system.log"}]}'
+index='{"files":["0650d6d7/vhZKGjqT.log"]}'
 check "post multipart" 200 "$(multipart_post "$dir" comments "" "$comments" \
-    lit 0650d6d7.lit "$lit_issue" lit 0650d6d7/vhZKGjqT.log 'log line')"
+    package 0650d6d7.json "$index" package 0650d6d7/vhZKGjqT.log:system.log 'log line')"
 check "saved multipart comments" "$comments" "$(saved_comments "$dir")"
-check "saved lit" "$lit_issue" "$(saved_file "$dir" 0650d6d7.lit)"
-check "saved lit attachment" 'log line' "$(saved_file "$dir" 0650d6d7/vhZKGjqT.log)"
-# the mail has the files attached, each named as the lit issue names it, base64 encoded
+check "saved package" "$index" "$(saved_file "$dir" 0650d6d7.json)"
+check "saved package file" 'log line' "$(saved_file "$dir" 0650d6d7/vhZKGjqT.log)"
+# the mail has the files attached, each by its own name, base64 encoded
 check "mail is multipart" 1 "$(grep -c '^Content-Type: multipart/mixed; boundary=' "$work/mail")"
-check "mail attaches the issue" 1 "$(grep -c '^Content-Disposition: attachment; filename="0650d6d7.lit"' "$work/mail")"
+check "mail attaches the package" 1 "$(grep -c '^Content-Disposition: attachment; filename="0650d6d7.json"' "$work/mail")"
 check "mail names the attachment" 1 "$(grep -c '^Content-Disposition: attachment; filename="system.log"' "$work/mail")"
 check "mail attachment contents" 1 "$(grep -c '^bG9nIGxpbmU=$' "$work/mail")"
 check "mail comments" 1 "$(grep -c '^please enter any comments here' "$work/mail")"

@@ -14,7 +14,8 @@ ReportWindow posts the report as `multipart/form-data`:
 - a `comments` field, the text-only report as UTF-8; if the user gave a name or email it starts with a `from: Name <email>` line,
   and it ends with a `- Attachments -` list of the files sent with it
 - the files: the system log, the latest system crash report and the app's defaults as `attachment` files, e.g. `system.log`
-  and `<bundle-id>.plist`, as the defaults are named in Preferences, or the files of an `ILReportPackager` at their paths
+  and `<bundle-id>.plist`, as the defaults are named in Preferences, or the files of an `ILReportPackager` at their paths,
+  e.g. `<folder>/<hash>.log`, each with its own name, e.g. `system.log`, in its `Content-Description` header
 
 Earlier versions post `text/plain`, the whole body percent encoded with URLQueryAllowed, so `+` is a plus.
 A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted too. Each server:
@@ -22,16 +23,14 @@ A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted
 1. saves the report to `REPORTS_DIR/<serial>.log`, with the date, remote address and user agent, the serial is the UTC time it arrived then random hex: `20261028-073154Z-302c70`
 2. saves its files under `REPORTS_DIR/<serial>/` at their paths, listed as `attachment:` lines in the `.log`
 3. mails the comments to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line. ReportCGI attaches the
-   files to the mail, up to 10 MB of them, each by the name its packager gives it, e.g. the defaults as `<bundle-id>.plist`
-   rather than `<file-hash>.plist`, and lists any it leaves out
+   files to the mail, up to 10 MB of them, each by its own name, from its `Content-Description`, or else the last name in its
+   path, and lists any it leaves out
 4. answers `200` with the serial
 
 Only ReportCGI takes `multipart/form-data` so far, `crash.py`, `crash.php` and `crash.js` take the text and the form.
 
 A file's path must be relative, of names made of letters, digits, `.`, `-` and `_`, other than `.` and `..`, so it's saved inside
-the report's folder. A report's lit issue is taken into a project's issues, with its attachments, with:
-
-    lit take -path ~/Developer/Project -from REPORTS_DIR/<serial>/<issue-uuid>.lit
+the report's folder.
 
 Errors answer `405` (not a POST), `400` (empty, no comments, or an unsafe or repeated path), `413` (text over 1 MB, multipart over 20 MB)
 or `500` (can't save or mail). If `REPORT_ERROR_PAGE` is set they redirect there instead, with the message as the query, and
