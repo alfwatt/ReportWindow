@@ -436,9 +436,11 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
         }
         attachments = []
         if ILReportWindow.isFeatureEnabled(ILReportWindow.includeDefaultsKey),
-           let defaults = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? ""),
+           let domain = Bundle.main.bundleIdentifier,
+           let defaults = UserDefaults.standard.persistentDomain(forName: domain),
            let plist = try? PropertyListSerialization.data(fromPropertyList: ILReportWindow.filterData(defaults), format: .xml, options: 0) {
-            attachments.append(ILReportAttachment(name: "defaults.plist", contentType: "application/x-plist", data: plist))
+            // named as the defaults are in ~/Library/Preferences, by the app's domain
+            attachments.append(ILReportAttachment(name: "\(domain).plist", contentType: "application/x-plist", data: plist))
         }
 
         // the following might take some time to gather, in a serial queue

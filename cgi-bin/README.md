@@ -14,8 +14,7 @@ ReportWindow posts the report as `multipart/form-data`:
 - a `comments` field, the text-only report as UTF-8; if the user gave a name or email it starts with a `from: Name <email>` line,
   and it ends with a `- Attachments -` list of the files sent with it
 - the files: the system log, the latest system crash report and the app's defaults as `attachment` files, e.g. `system.log`
-  and `defaults.plist`, or the files of an `ILReportPackager`, e.g. LitReport's lit issue as `lit` files at their paths in its
-  repository: `<issue-uuid>.lit` and `<issue-uuid>/<file-hash>.<ext>`
+  and `<bundle-id>.plist`, as the defaults are named in Preferences, or the files of an `ILReportPackager` at their paths
 
 Earlier versions post `text/plain`, the whole body percent encoded with URLQueryAllowed, so `+` is a plus.
 A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted too. Each server:
@@ -23,7 +22,7 @@ A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted
 1. saves the report to `REPORTS_DIR/<serial>.log`, with the date, remote address and user agent, the serial is the UTC time it arrived then random hex: `20261028-073154Z-302c70`
 2. saves its files under `REPORTS_DIR/<serial>/` at their paths, listed as `attachment:` lines in the `.log`
 3. mails the comments to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line. ReportCGI attaches the
-   files to the mail, up to 10 MB of them, each named as a lit issue posted with them names it, e.g. `defaults.plist`
+   files to the mail, up to 10 MB of them, each by the name its packager gives it, e.g. the defaults as `<bundle-id>.plist`
    rather than `<file-hash>.plist`, and lists any it leaves out
 4. answers `200` with the serial
 

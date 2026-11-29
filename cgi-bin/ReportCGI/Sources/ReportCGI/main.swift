@@ -213,7 +213,7 @@ func replyAddress(_ report: String) -> String? {
     return match.output[1].substring.map(String.init)
 }
 
-/// the names a report's lit issues give their attached files, by path, e.g. `<uuid>/<hash>.plist` is `defaults.plist`,
+/// the names a packager gives the files it posts by their hashes, e.g. `<uuid>/<hash>.plist` is `<bundle-id>.plist`,
 /// from the `links` of each `<uuid>.lit` file posted with them
 func attachmentNames(_ attachments: [Attachment]) -> [String: String] {
     var names: [String: String] = [:]
@@ -245,6 +245,7 @@ func mailContentType(_ name: String) -> String {
     case "log", "txt", "crash", "ips", "diag", "spin", "hang": "text/plain; charset=utf-8"
     case "plist": "application/x-plist"
     case "json", "lit": "application/json"
+    case "zip": "application/zip"
     default: "application/octet-stream"
     }
 }
