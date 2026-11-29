@@ -451,7 +451,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
             guard let reportPath = ILReportWindow.latestSystemCrashReport() else { return }
             let contents = (try? Data(contentsOf: URL(fileURLWithPath: reportPath))) ?? Data()
             OperationQueue.main.addOperation {
-                self?.appendComments("\n\n- Latest Crash Report -\n\n\t\(reportPath)\n")
+                self?.appendComments("\n\n- Latest Crash Report -\n\n\t\((reportPath as NSString).abbreviatingWithTildeInPath)\n")
                 self?.attachments.append(ILReportAttachment(name: (reportPath as NSString).lastPathComponent, contentType: "text/plain; charset=utf-8", data: contents))
             }
         }
@@ -459,7 +459,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
             let crashReports = ILReportWindow.systemCrashReports()
             guard !crashReports.isEmpty else { return }
             OperationQueue.main.addOperation {
-                self?.appendComments("\n\n- Crash Reports -\n\n" + crashReports.map { "\t\($0)\n" }.joined())
+                self?.appendComments("\n\n- Crash Reports -\n\n" + crashReports.map { "\t\(($0 as NSString).abbreviatingWithTildeInPath)\n" }.joined()) // ~, not the user's name
             }
         }
         if ILReportWindow.isFeatureEnabled(ILReportWindow.includeSyslogKey) {
