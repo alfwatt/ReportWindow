@@ -115,6 +115,15 @@ public protocol ILReportPackager {
     /// the file parts to post after the report's `comments`, in place of the attachments
     func parts(for report: ILReport) throws -> [ILReportPart]
 
+    /// the `comments` to post with the packaged parts, which the report server saves and mails, e.g. a summary when the
+    /// whole report is in the parts, by default the text-only report. Keep its `from:` line first, the server replies to it
+    func comments(for report: ILReport) -> String
+}
+
+extension ILReportPackager {
+    public func comments(for report: ILReport) -> String {
+        report.text
+    }
 }
 
 extension ILReportWindow.Mode: CustomStringConvertible {

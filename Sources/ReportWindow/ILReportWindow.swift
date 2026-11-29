@@ -590,20 +590,21 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     /// post the report as multipart/form-data: the text-only report as `comments`, then the packager's files, or the attachments
     func postReport(to url: URL) {
         let report = self.report
-        var parts = [ILReportPart(field: "comments", filename: nil, contentType: "text/plain; charset=utf-8", data: Data(report.text.utf8))]
+        // the packager's parts and comments, or if there's none or it fails, the attachments and the text-only report
+        var files = ILReportWindow.attachmentParts(report)
+        var comments = report.text
         if let packager = ILReportWindow.packager {
             do {
-                parts += try packager.parts(for: report)
+                files = try packager.parts(for: report)
+                comments = packager.comments(for: report)
             }
             catch {
                 NSLog("%@ %@ couldn't package the report, sending the attachments: %@", String(describing: type(of: self)),
                       String(describing: type(of: packager)), String(describing: error))
-                parts += ILReportWindow.attachmentParts(report)
             }
         }
-        else {
-            parts += ILReportWindow.attachmentParts(report)
-        }
+        let parts = [ILReportPart(field: "comments", filename: nil, contentType: "text/plain; charset=utf-8", data: Data(comments.utf8))]
+            + files
         let boundary = "ReportWindow-" + UUID().uuidString
         let body = ILReportPart.multipartBody(parts, boundary: boundary)
         var request = URLRequest(url: url, cachePolicy: .reloadIgnoringCacheData, timeoutInterval: 60)

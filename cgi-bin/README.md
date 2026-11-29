@@ -12,7 +12,8 @@ Four interchangeable ways to accept the reports ReportWindow posts to your app's
 ReportWindow posts the report as `multipart/form-data`:
 
 - a `comments` field, the text-only report as UTF-8; if the user gave a name or email it starts with a `from: Name <email>` line,
-  and it ends with a `- Attachments -` list of the files sent with it
+  and it ends with a `- Attachments -` list of the files sent with it. An `ILReportPackager` can post a summary instead, when
+  the whole report is in its files, keeping the `from:` line first
 - the files: the system log, the latest system crash report and the app's defaults as `attachment` files, e.g. `system.log`
   and `<bundle-id>.plist`, as the defaults are named in Preferences, or the files of an `ILReportPackager` at their paths,
   e.g. `<folder>/<hash>.log`, each with its own name, e.g. `system.log`, in its `Content-Description` header
