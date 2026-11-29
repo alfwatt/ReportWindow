@@ -95,10 +95,10 @@ saved_file() { # dir, path -> the file saved under the newest report's folder
 echo "swift multipart"
 dir="$work/multipart-reports"; mkdir -p "$dir"
 check "post multipart" 200 "$(multipart_post "$dir" comments "" "$comments" \
-    lit .lit/0650d6d7.lit '{"lit":"new"}' lit .lit/0650d6d7/vhZKGjqT.log 'log line')"
+    lit 0650d6d7.lit '{"lit":"new"}' lit 0650d6d7/vhZKGjqT.log 'log line')"
 check "saved multipart comments" "$comments" "$(saved_comments "$dir")"
-check "saved lit" '{"lit":"new"}' "$(saved_file "$dir" .lit/0650d6d7.lit)"
-check "saved lit attachment" 'log line' "$(saved_file "$dir" .lit/0650d6d7/vhZKGjqT.log)"
+check "saved lit" '{"lit":"new"}' "$(saved_file "$dir" 0650d6d7.lit)"
+check "saved lit attachment" 'log line' "$(saved_file "$dir" 0650d6d7/vhZKGjqT.log)"
 check "attachment" 200 "$(multipart_post "$dir" comments "" "$comments" attachment system.log 'log line')"
 check "saved attachment" 'log line' "$(saved_file "$dir" system.log)"
 check "no comments" 400 "$(multipart_post "$dir" attachment system.log 'log line')"

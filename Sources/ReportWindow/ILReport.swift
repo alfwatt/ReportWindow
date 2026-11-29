@@ -25,7 +25,7 @@ public struct ILReportAttachment: Sendable {
 public struct ILReportPart: Sendable {
     /// the form field's name, e.g. `comments` or `attachment`
     public let field: String
-    /// the file's path relative to the report, e.g. `system.log` or `.lit/<uuid>.lit`, made of safe names
+    /// the file's path relative to the report, e.g. `system.log` or `<uuid>/<hash>.log`, made of safe names
     public let filename: String?
     public let contentType: String
     public let data: Data

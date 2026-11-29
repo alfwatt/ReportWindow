@@ -15,7 +15,7 @@ ReportWindow posts the report as `multipart/form-data`:
   and it ends with a `- Attachments -` list of the files sent with it
 - the files: the system log, the latest system crash report and the app's defaults as `attachment` files, e.g. `system.log`
   and `defaults.plist`, or the files of an `ILReportPackager`, e.g. LitReport's lit issue as `lit` files at their paths in its
-  repository: `.lit/<repo-uuid>.lidar`, `.lit/<issue-uuid>.lit` and `.lit/<issue-uuid>/<file-hash>.<ext>`
+  repository: `<issue-uuid>.lit` and `<issue-uuid>/<file-hash>.<ext>`
 
 Earlier versions post `text/plain`, the whole body percent encoded with URLQueryAllowed, so `+` is a plus.
 A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted too. Each server:
@@ -28,9 +28,9 @@ A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted
 Only ReportCGI takes `multipart/form-data` so far, `crash.py`, `crash.php` and `crash.js` take the text and the form.
 
 A file's path must be relative, of names made of letters, digits, `.`, `-` and `_`, other than `.` and `..`, so it's saved inside
-the report's folder. A report's lit issue is a lit repository in its folder, merge it into a project's with:
+the report's folder. A report's lit issue is taken into a project's issues, with its attachments, with:
 
-    lit merge -path ~/Developer/Project -with REPORTS_DIR/<serial>
+    lit take -path ~/Developer/Project -from REPORTS_DIR/<serial>/<issue-uuid>.lit
 
 Errors answer `405` (not a POST), `400` (empty, no comments, or an unsafe or repeated path), `413` (text over 1 MB, multipart over 20 MB)
 or `500` (can't save or mail). If `REPORT_ERROR_PAGE` is set they redirect there instead, with the message as the query, and
