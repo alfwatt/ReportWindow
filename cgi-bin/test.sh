@@ -94,11 +94,19 @@ saved_file() { # dir, path -> the file saved under the newest report's folder
 
 echo "swift multipart"
 dir="$work/multipart-reports"; mkdir -p "$dir"
+lit_issue='{"lit":"new"}
+{"lit":"link","links":[{"url":"0650d6d7/vhZKGjqT.log","file":"vhZKGjqT.log","name":"system.log"}]}'
 check "post multipart" 200 "$(multipart_post "$dir" comments "" "$comments" \
-    lit 0650d6d7.lit '{"lit":"new"}' lit 0650d6d7/vhZKGjqT.log 'log line')"
+    lit 0650d6d7.lit "$lit_issue" lit 0650d6d7/vhZKGjqT.log 'log line')"
 check "saved multipart comments" "$comments" "$(saved_comments "$dir")"
-check "saved lit" '{"lit":"new"}' "$(saved_file "$dir" 0650d6d7.lit)"
+check "saved lit" "$lit_issue" "$(saved_file "$dir" 0650d6d7.lit)"
 check "saved lit attachment" 'log line' "$(saved_file "$dir" 0650d6d7/vhZKGjqT.log)"
+# the mail has the files attached, each named as the lit issue names it, base64 encoded
+check "mail is multipart" 1 "$(grep -c '^Content-Type: multipart/mixed; boundary=' "$work/mail")"
+check "mail attaches the issue" 1 "$(grep -c '^Content-Disposition: attachment; filename="0650d6d7.lit"' "$work/mail")"
+check "mail names the attachment" 1 "$(grep -c '^Content-Disposition: attachment; filename="system.log"' "$work/mail")"
+check "mail attachment contents" 1 "$(grep -c '^bG9nIGxpbmU=$' "$work/mail")"
+check "mail comments" 1 "$(grep -c '^please enter any comments here' "$work/mail")"
 check "attachment" 200 "$(multipart_post "$dir" comments "" "$comments" attachment system.log 'log line')"
 check "saved attachment" 'log line' "$(saved_file "$dir" system.log)"
 check "no comments" 400 "$(multipart_post "$dir" attachment system.log 'log line')"

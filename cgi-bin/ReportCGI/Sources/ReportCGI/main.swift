@@ -213,7 +213,67 @@ func replyAddress(_ report: String) -> String? {
     return match.output[1].substring.map(String.init)
 }
 
-func sendMail(_ message: String, serial: String, to address: String, replyTo: String?) throws {
+/// the names a report's lit issues give their attached files, by path, e.g. `<uuid>/<hash>.plist` is `defaults.plist`,
+/// from the `links` of each `<uuid>.lit` file posted with them
+func attachmentNames(_ attachments: [Attachment]) -> [String: String] {
+    var names: [String: String] = [:]
+    for issue in attachments where issue.path.hasSuffix(".lit") {
+        let folder = String(issue.path.dropLast(".lit".count))
+        for line in String(decoding: issue.data, as: UTF8.self).split(separator: "\n") {
+            guard let change = try? JSONSerialization.jsonObject(with: Data(line.utf8)) as? [String: Any],
+                  let links = change["links"] as? [[String: Any]] else { continue }
+            for link in links {
+                if let file = link["file"] as? String, let name = link["name"] as? String {
+                    names["\(folder)/\(file)"] = name
+                }
+            }
+        }
+    }
+    return names
+}
+
+/// the attachment's file name in the mail, made of safe characters, as it's in a header
+func mailFileName(_ path: String, names: [String: String]) -> String {
+    let name = names[path] ?? String(path.split(separator: "/").last ?? "attachment")
+    let safe = String(name.map { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "._- ".contains($0) ? $0 : "_" })
+    return safe.isEmpty ? "attachment" : safe
+}
+
+/// the attachment's content type, from its extension, not the one it was posted with, which goes in the mail's headers
+func mailContentType(_ name: String) -> String {
+    switch (name as NSString).pathExtension.lowercased() {
+    case "log", "txt", "crash", "ips", "diag", "spin", "hang": "text/plain; charset=utf-8"
+    case "plist": "application/x-plist"
+    case "json", "lit": "application/json"
+    default: "application/octet-stream"
+    }
+}
+
+/// a multipart/mixed mail body: the message, then each attachment, base64 encoded, the attachments after the first
+/// `maximumMailAttachments` bytes are left out and listed at the end of the message
+let maximumMailAttachments = 10_000_000
+
+func mailBody(_ message: String, attachments: [Attachment], boundary: String) -> String {
+    let names = attachmentNames(attachments)
+    var attached: [Attachment] = []
+    var omitted: [Attachment] = []
+    var total = 0
+    for attachment in attachments {
+        total += attachment.data.count
+        if total <= maximumMailAttachments { attached.append(attachment) } else { omitted.append(attachment) }
+    }
+    let note = omitted.isEmpty ? "" : "\n- Too Large To Mail -\n\n" + omitted.map { "\t\($0.path) \($0.data.count)\n" }.joined()
+    var body = "--\(boundary)\nContent-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n\(message)\(note)\n"
+    for attachment in attached {
+        let name = mailFileName(attachment.path, names: names)
+        body += "--\(boundary)\nContent-Type: \(mailContentType(name)); name=\"\(name)\"\n"
+            + "Content-Disposition: attachment; filename=\"\(name)\"\nContent-Transfer-Encoding: base64\n\n"
+            + attachment.data.base64EncodedString(options: [.lineLength76Characters, .endLineWithLineFeed]) + "\n"
+    }
+    return body + "--\(boundary)--\n"
+}
+
+func sendMail(_ message: String, attachments: [Attachment], serial: String, to address: String, replyTo: String?) throws {
     let sendmail = Process()
     sendmail.executableURL = URL(fileURLWithPath: sendmailPath)
     sendmail.arguments = ["-t", "-i"]
@@ -221,9 +281,17 @@ func sendMail(_ message: String, serial: String, to address: String, replyTo: St
     sendmail.standardInput = input
     do {
         try sendmail.run()
-        let mail = "To: \(address)\nFrom: \(address)\n" + (replyTo.map { "Reply-To: \($0)\n" } ?? "")
+        let headers = "To: \(address)\nFrom: \(address)\n" + (replyTo.map { "Reply-To: \($0)\n" } ?? "")
             + "Subject: \(reportSubject)\(serial)\nMIME-Version: 1.0\n"
-            + "Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n\(message)\n"
+        let mail: String
+        if attachments.isEmpty {
+            mail = headers + "Content-Type: text/plain; charset=utf-8\nContent-Transfer-Encoding: 8bit\n\n\(message)\n"
+        }
+        else { // a random boundary, which base64 can't contain, it has no -
+            let boundary = "ReportCGI-\(UUID().uuidString)"
+            mail = headers + "Content-Type: multipart/mixed; boundary=\"\(boundary)\"\n\n"
+                + mailBody(message, attachments: attachments, boundary: boundary)
+        }
         input.fileHandleForWriting.write(Data(mail.utf8))
         try input.fileHandleForWriting.close()
         sendmail.waitUntilExit()
@@ -261,7 +329,7 @@ do {
     }
 
     if let reportEmail {
-        try sendMail(message, serial: serial, to: reportEmail, replyTo: replyAddress(report))
+        try sendMail(message, attachments: posted.attachments, serial: serial, to: reportEmail, replyTo: replyAddress(report))
     }
     respond(status: 200, reason: "OK", body: serial)
 }

@@ -22,7 +22,9 @@ A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted
 
 1. saves the report to `REPORTS_DIR/<serial>.log`, with the date, remote address and user agent, the serial is the UTC time it arrived then random hex: `20261028-073154Z-302c70`
 2. saves its files under `REPORTS_DIR/<serial>/` at their paths, listed as `attachment:` lines in the `.log`
-3. mails the comments to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line
+3. mails the comments to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line. ReportCGI attaches the
+   files to the mail, up to 10 MB of them, each named as a lit issue posted with them names it, e.g. `defaults.plist`
+   rather than `<file-hash>.plist`, and lists any it leaves out
 4. answers `200` with the serial
 
 Only ReportCGI takes `multipart/form-data` so far, `crash.py`, `crash.php` and `crash.js` take the text and the form.
