@@ -1,8 +1,9 @@
 /* Copyright © 2014-2026, Alf Watt (alf@istumbler.net) Avaliale under MIT Style license in README.md */
 import Foundation
 
-/// accepts the reports ReportWindow posts: the comments as percent encoded text/plain, or a form with a comments field,
-/// saves each to REPORTS_DIR as <serial>.log, mails it to REPORT_EMAIL if set, and answers 200 with the serial,
+/// accepts the reports ReportWindow posts: multipart/form-data with a comments field and attached files, the comments as
+/// percent encoded text/plain from earlier versions, or a form with a comments field, saves each to REPORTS_DIR as <serial>.log
+/// and its files under REPORTS_DIR/<serial>/, mails the comments to REPORT_EMAIL if set, and answers 200 with the serial,
 /// an error redirects to REPORT_ERROR_PAGE if set, which ReportWindow opens in the browser, or answers with its status
 
 let environment = ProcessInfo.processInfo.environment
@@ -11,12 +12,29 @@ let reportEmail = environment["REPORT_EMAIL"].flatMap { $0.isEmpty ? nil : $0 }
 let reportSubject = environment["REPORT_SUBJECT"] ?? "Trouble Report: "
 let errorPage = environment["REPORT_ERROR_PAGE"].flatMap { $0.isEmpty ? nil : $0 }
 let sendmailPath = environment["SENDMAIL"] ?? "/usr/sbin/sendmail"
-let maximumLength = 1_000_000 // about a meg is a reasonable limit
+let maximumLength = 1_000_000 // about a meg is a reasonable limit for the text
+let maximumMultipartLength = 20_000_000 // with the system log, a crash report and the defaults attached
 
 struct ReportError: Error {
     let status: Int
     let reason: String
     let message: String
+
+    static func badRequest(_ message: String) -> ReportError {
+        ReportError(status: 400, reason: "Bad Request", message: message)
+    }
+}
+
+/// a file posted with the report, saved at its path under the report's folder
+struct Attachment {
+    let path: String
+    let data: Data
+}
+
+/// the report's comments and the files posted with it
+struct Report {
+    let comments: String
+    let attachments: [Attachment]
 }
 
 func respond(status: Int, reason: String, body: String, location: String? = nil) {
@@ -52,32 +70,139 @@ func formField(_ name: String, in body: String) -> String? {
     return nil
 }
 
-/// the report's text from the request
-func readReport() throws -> String {
+/// the boundary parameter of a multipart content type, without quotes
+func multipartBoundary(_ contentType: String) -> String? {
+    for parameter in contentType.split(separator: ";").dropFirst() {
+        let parameter = parameter.trimmingCharacters(in: .whitespaces)
+        guard parameter.lowercased().hasPrefix("boundary=") else { continue }
+        var boundary = String(parameter.dropFirst("boundary=".count))
+        if boundary.count >= 2, boundary.hasPrefix("\""), boundary.hasSuffix("\"") {
+            boundary = String(boundary.dropFirst().dropLast())
+        }
+        return boundary.isEmpty ? nil : boundary
+    }
+    return nil
+}
+
+/// a parameter's value in a part's Content-Disposition header, e.g. its name or filename
+func dispositionParameter(_ key: String, in headers: String) -> String? {
+    for line in headers.components(separatedBy: "\r\n") where line.lowercased().hasPrefix("content-disposition:") {
+        for parameter in line.split(separator: ";").dropFirst() {
+            let pair = parameter.split(separator: "=", maxSplits: 1).map { $0.trimmingCharacters(in: .whitespaces) }
+            guard pair.count == 2, pair[0].lowercased() == key else { continue }
+            let value = pair[1]
+            return value.count >= 2 && value.hasPrefix("\"") && value.hasSuffix("\"") ? String(value.dropFirst().dropLast()) : value
+        }
+    }
+    return nil
+}
+
+/// true if the path is relative and made of names of letters, digits, `.`, `-` and `_`, other than `.` and `..`,
+/// so the file is saved inside the report's folder
+func isSafePath(_ path: String) -> Bool {
+    let names = path.split(separator: "/", omittingEmptySubsequences: false)
+    guard path.utf8.count <= 255, !names.isEmpty, names.count <= 8 else { return false }
+    return names.allSatisfy { name in
+        !name.isEmpty && name != "." && name != ".." && name.allSatisfy { ($0.isASCII && ($0.isLetter || $0.isNumber)) || "._-".contains($0) }
+    }
+}
+
+/// the comments field and files of a multipart/form-data body
+func readMultipart(_ body: Data, boundary: String) throws -> Report {
+    let delimiter = Data("\r\n--\(boundary)".utf8)
+    let headersEnd = Data("\r\n\r\n".utf8)
+    let lineEnd = Data("\r\n".utf8)
+    let finalDash = Data("--".utf8)
+    var comments: String?
+    var attachments: [Attachment] = []
+    var paths = Set<String>()
+
+    // the body starts with the first boundary, each part ends at the next, the last is followed by --
+    let bytes = lineEnd + body
+    guard var cursor = bytes.range(of: delimiter)?.upperBound else {
+        throw ReportError.badRequest("the report has no parts")
+    }
+    while !bytes[cursor...].starts(with: finalDash) {
+        guard bytes[cursor...].starts(with: lineEnd),
+              let headersRange = bytes.range(of: headersEnd, in: (cursor + lineEnd.count)..<bytes.endIndex),
+              let next = bytes.range(of: delimiter, in: headersRange.upperBound..<bytes.endIndex) else {
+            throw ReportError.badRequest("the report's parts are incomplete")
+        }
+        let headers = String(decoding: bytes[(cursor + lineEnd.count)..<headersRange.lowerBound], as: UTF8.self)
+        let content = Data(bytes[headersRange.upperBound..<next.lowerBound])
+        cursor = next.upperBound
+
+        if let path = dispositionParameter("filename", in: headers) {
+            guard isSafePath(path) else {
+                throw ReportError.badRequest("the attachment \(path) isn't a safe path")
+            }
+            guard paths.insert(path).inserted else {
+                throw ReportError.badRequest("the attachment \(path) is posted twice")
+            }
+            attachments.append(Attachment(path: path, data: content))
+        }
+        else if dispositionParameter("name", in: headers) == "comments" {
+            comments = String(decoding: content, as: UTF8.self)
+        }
+    }
+    guard let comments else {
+        throw ReportError.badRequest("the report has no comments")
+    }
+    return Report(comments: comments, attachments: attachments)
+}
+
+/// the report's text and files from the request
+func readReport() throws -> Report {
     guard environment["REQUEST_METHOD"] == "POST" else {
         throw ReportError(status: 405, reason: "Method Not Allowed", message: "reports are posted")
     }
+    let contentType = environment["CONTENT_TYPE"] ?? ""
+    let isMultipart = contentType.lowercased().hasPrefix("multipart/form-data")
+    let limit = isMultipart ? maximumMultipartLength : maximumLength
     let length = Int(environment["CONTENT_LENGTH"] ?? "") ?? 0
     guard length > 0 else {
-        throw ReportError(status: 400, reason: "Bad Request", message: "the report is empty")
+        throw ReportError.badRequest("the report is empty")
     }
-    guard length <= maximumLength else {
-        throw ReportError(status: 413, reason: "Content Too Large", message: "the report is \(length) bytes, more than \(maximumLength)")
+    guard length <= limit else {
+        throw ReportError(status: 413, reason: "Content Too Large", message: "the report is \(length) bytes, more than \(limit)")
     }
     var body = Data()
     while body.count < length, let chunk = try FileHandle.standardInput.read(upToCount: length - body.count), !chunk.isEmpty {
         body.append(chunk)
     }
-    let text = String(decoding: body, as: UTF8.self)
+
+    if isMultipart { // ReportWindow's comments, not encoded, and its attachments
+        guard let boundary = multipartBoundary(contentType) else {
+            throw ReportError.badRequest("the report has no boundary")
+        }
+        return try readMultipart(body, boundary: boundary)
+    }
 
     // a form's comments field, where + is a space, otherwise ReportWindow percent encodes the whole body, where + is a plus
-    if environment["CONTENT_TYPE"]?.hasPrefix("application/x-www-form-urlencoded") == true {
+    let text = String(decoding: body, as: UTF8.self)
+    if contentType.hasPrefix("application/x-www-form-urlencoded") {
         guard let comments = formField("comments", in: text) else {
-            throw ReportError(status: 400, reason: "Bad Request", message: "the form has no comments")
+            throw ReportError.badRequest("the form has no comments")
         }
-        return comments
+        return Report(comments: comments, attachments: [])
     }
-    return text.removingPercentEncoding ?? text
+    return Report(comments: text.removingPercentEncoding ?? text, attachments: [])
+}
+
+/// saves the attachments in the report's folder, each at its path, which `readMultipart` checked is inside it
+func saveAttachments(_ attachments: [Attachment], serial: String) throws {
+    let folder = URL(fileURLWithPath: reportsDirectory).appendingPathComponent(serial, isDirectory: true)
+    for attachment in attachments {
+        let url = folder.appendingPathComponent(attachment.path)
+        do {
+            try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try attachment.data.write(to: url, options: .withoutOverwriting)
+        }
+        catch {
+            log("can't save \(url.path): \(error)")
+            throw ReportError(status: 500, reason: "Internal Server Error", message: "could not save the attachments of report \(serial)")
+        }
+    }
 }
 
 /// the email on the report's first line, which ReportWindow adds as from: Name <email> when the user gives one
@@ -114,9 +239,11 @@ func sendMail(_ message: String, serial: String, to address: String, replyTo: St
 let received = Date()
 let serial = makeSerial(received)
 do {
-    let report = try readReport()
+    let posted = try readReport()
+    let report = posted.comments
+    let attachmentLines = posted.attachments.map { "attachment: \(serial)/\($0.path) \($0.data.count)\n" }.joined()
     let message = "report: \(serial)\ndate: \(ISO8601DateFormatter().string(from: received))\n"
-        + "remote: \(environment["REMOTE_ADDR"] ?? "")\nagent: \(environment["HTTP_USER_AGENT"] ?? "")\n\n\(report)\n"
+        + "remote: \(environment["REMOTE_ADDR"] ?? "")\nagent: \(environment["HTTP_USER_AGENT"] ?? "")\n\(attachmentLines)\n\(report)\n"
 
     // first save the report, before anything else can go wrong
     let reportURL = URL(fileURLWithPath: reportsDirectory).appendingPathComponent("\(serial).log")
@@ -128,6 +255,10 @@ do {
         throw ReportError(status: 500, reason: "Internal Server Error", message: "could not save report \(serial)")
     }
     log("report: \(serial) size: \(report.utf8.count) saved: \(reportURL.path)")
+    if !posted.attachments.isEmpty {
+        try saveAttachments(posted.attachments, serial: serial)
+        log("report: \(serial) attachments: \(posted.attachments.count)")
+    }
 
     if let reportEmail {
         try sendMail(message, serial: serial, to: reportEmail, replyTo: replyAddress(report))

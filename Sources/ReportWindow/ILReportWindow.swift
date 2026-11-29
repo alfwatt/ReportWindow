@@ -63,7 +63,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     // MARK: - Modes
 
     @objc(ILReportWindowMode)
-    public enum Mode: Int {
+    public enum Mode: Int, Sendable {
         case crash, error, exception, bug
     }
 
@@ -119,8 +119,15 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     public internal(set) var crashReport: String?
     /// a signature for the crash report, so it's reported once
     public internal(set) var crashSignature: String?
+    /// the files sent with the report, listed in its comments: the system log, the latest system crash report, the app's defaults
+    public internal(set) var attachments: [ILReportAttachment] = []
+
+    /// packages the attachments for the post, e.g. as a lit issue, otherwise each is posted as an `attachment` file
+    nonisolated(unsafe) public static var packager: ILReportPackager?
 
     var gatherQueue: OperationQueue?
+    /// the window's headline, the report's title
+    var headlineText = ""
     /// the report is filled in once, when it's first shown
     var isReportSetUp = false
     private var autoRestartSeconds = 0
@@ -427,9 +434,11 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
         if let crashReport { // a report the app collected, e.g. from MetricKit
             appendComments("\n\n- Crash Report -\n\n" + crashReport)
         }
+        attachments = []
         if ILReportWindow.isFeatureEnabled(ILReportWindow.includeDefaultsKey),
-           let defaults = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? "") {
-            appendComments("\n\n- Application Defaults -\n\n" + (ILReportWindow.filterData(defaults) as! NSDictionary).description)
+           let defaults = UserDefaults.standard.persistentDomain(forName: Bundle.main.bundleIdentifier ?? ""),
+           let plist = try? PropertyListSerialization.data(fromPropertyList: ILReportWindow.filterData(defaults), format: .xml, options: 0) {
+            attachments.append(ILReportAttachment(name: "defaults.plist", contentType: "application/x-plist", data: plist))
         }
 
         // the following might take some time to gather, in a serial queue
@@ -440,9 +449,10 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
         #if os(macOS) // iOS apps can't read the system's crash reports, the app passes its own in crashReport
         gatherQueue.addOperation { [weak self] in
             guard let reportPath = ILReportWindow.latestSystemCrashReport() else { return }
-            let contents = (try? String(contentsOfFile: reportPath, encoding: .utf8)) ?? ""
+            let contents = (try? Data(contentsOf: URL(fileURLWithPath: reportPath))) ?? Data()
             OperationQueue.main.addOperation {
-                self?.appendComments("\n\n- Latest Crash Report -\n\n\t\(reportPath)\n\n\(contents)\n")
+                self?.appendComments("\n\n- Latest Crash Report -\n\n\t\(reportPath)\n")
+                self?.attachments.append(ILReportAttachment(name: (reportPath as NSString).lastPathComponent, contentType: "text/plain; charset=utf-8", data: contents))
             }
         }
         gatherQueue.addOperation { [weak self] in
@@ -456,7 +466,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
             gatherQueue.addOperation { [weak self] in
                 guard let log = ILReportWindow.fetchSyslog(), !log.isEmpty else { return }
                 OperationQueue.main.addOperation {
-                    self?.appendComments("\n\n- System Log -\n\n" + log)
+                    self?.attachments.append(ILReportAttachment(name: "system.log", contentType: "text/plain; charset=utf-8", data: Data(log.utf8)))
                 }
             }
         }
@@ -480,6 +490,10 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
             }
             UserDefaults.standard.set(reported, forKey: ILReportWindow.reportedSignaturesKey)
             UserDefaults.standard.synchronize() // imporant cause we might quit the app next
+        }
+
+        if !attachments.isEmpty { // the text-only report lists the files sent with it
+            appendComments("\n\n- Attachments -\n\n" + attachments.map { "\t\($0.name) \(ILReportWindow.byteSize($0.data.count))\n" }.joined())
         }
 
         statusText = ""
@@ -534,7 +548,6 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
         }
     }
 
-    /// post the comments as plain text, the user has approved the url if it's not secure
     /// a from: line with the name and email the user provided, if any, to start the report
     var reporterLine: String {
         let name = nameText.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -547,13 +560,54 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
         }
     }
 
+    /// the report as it's sent, for the packager
+    var report: ILReport {
+        let info = Bundle.main.infoDictionary ?? [:]
+        let shortVersion = info["CFBundleShortVersionString"] as? String ?? ""
+        let build = info[kCFBundleVersionKey as String] as? String ?? ""
+        let comments = commentsStorage.string
+        let firstLine = comments.prefix { !$0.isNewline }.trimmingCharacters(in: .whitespaces)
+        let name = nameText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let email = emailText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return ILReport(
+            mode: mode, title: headlineText,
+            summary: firstLine.isEmpty || firstLine == ILReportWindow.localized(Strings.comments) ? nil : firstLine,
+            signature: reportSignature, reporterName: name.isEmpty ? nil : name, reporterEmail: email.isEmpty ? nil : email,
+            text: reporterLine + comments, attachments: attachments,
+            appName: info[kCFBundleNameKey as String] as? String ?? "", bundleIdentifier: Bundle.main.bundleIdentifier ?? "",
+            appVersion: build.isEmpty || build == shortVersion ? shortVersion : "\(shortVersion) (\(build))",
+            reporterVersion: ILReportWindow.bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            osVersion: ProcessInfo.processInfo.operatingSystemVersionString, date: Date())
+    }
+
+    /// each attachment as an `attachment` file, when there's no packager
+    static func attachmentParts(_ report: ILReport) -> [ILReportPart] {
+        report.attachments.map { ILReportPart(field: "attachment", filename: $0.name, contentType: $0.contentType, data: $0.data) }
+    }
+
+    /// post the report as multipart/form-data: the text-only report as `comments`, then the packager's files, or the attachments
     func postReport(to url: URL) {
-        let report = reporterLine + commentsStorage.string
-        let body = Data((report.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? "").utf8)
-        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringCacheData, timeoutInterval: 30)
+        let report = self.report
+        var parts = [ILReportPart(field: "comments", filename: nil, contentType: "text/plain; charset=utf-8", data: Data(report.text.utf8))]
+        if let packager = ILReportWindow.packager {
+            do {
+                parts += try packager.parts(for: report)
+            }
+            catch {
+                NSLog("%@ %@ couldn't package the report, sending the attachments: %@", String(describing: type(of: self)),
+                      String(describing: type(of: packager)), String(describing: error))
+                parts += ILReportWindow.attachmentParts(report)
+            }
+        }
+        else {
+            parts += ILReportWindow.attachmentParts(report)
+        }
+        let boundary = "ReportWindow-" + UUID().uuidString
+        let body = ILReportPart.multipartBody(parts, boundary: boundary)
+        var request = URLRequest(url: url, cachePolicy: .reloadIgnoringCacheData, timeoutInterval: 60)
         request.httpMethod = "POST"
         request.httpShouldHandleCookies = false
-        request.addValue("text/plain", forHTTPHeaderField: "Content-Type")
+        request.addValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
         receivedBytes = 0
 
         let session = URLSession(configuration: .ephemeral, delegate: self, delegateQueue: nil)

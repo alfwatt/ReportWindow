@@ -72,6 +72,42 @@ test_one() { # name, runner, target
 test_one swift run_cgi "$swift_cgi"
 test_one python run_cgi "python3 $here/crash.py"
 
+# what ReportWindow sends now: multipart/form-data, the comments then the files, e.g. a lit issue and its attachment
+boundary=ReportWindow-test
+multipart_part() { # field, filename or empty, content
+    printf -- '--%s\r\nContent-Disposition: form-data; name="%s"' "$boundary" "$1"
+    [ -n "$2" ] && printf '; filename="%s"' "$2"
+    printf '\r\nContent-Type: application/octet-stream\r\n\r\n%s\r\n' "$3"
+}
+multipart_post() { # dir, then field, filename and content for each part -> status
+    local dir="$1"; shift
+    { while [ $# -ge 3 ]; do multipart_part "$1" "$2" "$3"; shift 3; done; printf -- '--%s--\r\n' "$boundary"; } > "$work/multipart"
+    env -i PATH="$PATH" REQUEST_METHOD=POST CONTENT_TYPE="multipart/form-data; boundary=$boundary" \
+        CONTENT_LENGTH="$(wc -c < "$work/multipart" | tr -d ' ')" REMOTE_ADDR=192.0.2.1 HTTP_USER_AGENT=test REPORTS_DIR="$dir" \
+        REPORT_EMAIL="$mail_to" SENDMAIL="$work/sendmail" $swift_cgi < "$work/multipart" 2>/dev/null \
+        | sed -n '1s/^Status: \([0-9]*\).*/\1/p'
+}
+saved_file() { # dir, path -> the file saved under the newest report's folder
+    local file; file="$(ls -t "$1"/*.log 2>/dev/null | head -1)"
+    [ -n "$file" ] && cat "${file%.log}/$2" 2>/dev/null
+}
+
+echo "swift multipart"
+dir="$work/multipart-reports"; mkdir -p "$dir"
+check "post multipart" 200 "$(multipart_post "$dir" comments "" "$comments" \
+    lit .lit/0650d6d7.lit '{"lit":"new"}' lit .lit/0650d6d7/vhZKGjqT.log 'log line')"
+check "saved multipart comments" "$comments" "$(saved_comments "$dir")"
+check "saved lit" '{"lit":"new"}' "$(saved_file "$dir" .lit/0650d6d7.lit)"
+check "saved lit attachment" 'log line' "$(saved_file "$dir" .lit/0650d6d7/vhZKGjqT.log)"
+check "attachment" 200 "$(multipart_post "$dir" comments "" "$comments" attachment system.log 'log line')"
+check "saved attachment" 'log line' "$(saved_file "$dir" system.log)"
+check "no comments" 400 "$(multipart_post "$dir" attachment system.log 'log line')"
+check "parent path" 400 "$(multipart_post "$dir" comments "" "$comments" attachment ../escape.txt 'escaped')"
+check "nothing escaped" "" "$(ls "$work/escape.txt" 2>/dev/null)"
+check "absolute path" 400 "$(multipart_post "$dir" comments "" "$comments" attachment /tmp/escape.txt 'escaped')"
+check "unsafe name" 400 "$(multipart_post "$dir" comments "" "$comments" attachment 'a b.txt' 'spaced')"
+check "posted twice" 400 "$(multipart_post "$dir" comments "" "$comments" attachment a.txt 'one' attachment a.txt 'two')"
+
 # PHP and Node are servers, the reports directory is fixed when they start
 http_runner() { run_http "$1" "$2" "$3" "$4"; }
 mkdir -p "$work/php" "$work/node"

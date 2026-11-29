@@ -9,16 +9,32 @@ Four interchangeable ways to accept the reports ReportWindow posts to your app's
 
 ## Protocol
 
-ReportWindow posts the report as `text/plain`, the whole body percent encoded with URLQueryAllowed, so `+` is a plus.
-If the user gave a name or email the report starts with a `from: Name <email>` line.
+ReportWindow posts the report as `multipart/form-data`:
+
+- a `comments` field, the text-only report as UTF-8; if the user gave a name or email it starts with a `from: Name <email>` line,
+  and it ends with a `- Attachments -` list of the files sent with it
+- the files: the system log, the latest system crash report and the app's defaults as `attachment` files, e.g. `system.log`
+  and `defaults.plist`, or the files of an `ILReportPackager`, e.g. LitReport's lit issue as `lit` files at their paths in its
+  repository: `.lit/<repo-uuid>.lidar`, `.lit/<issue-uuid>.lit` and `.lit/<issue-uuid>/<file-hash>.<ext>`
+
+Earlier versions post `text/plain`, the whole body percent encoded with URLQueryAllowed, so `+` is a plus.
 A form with a `comments` field (`application/x-www-form-urlencoded`) is accepted too. Each server:
 
 1. saves the report to `REPORTS_DIR/<serial>.log`, with the date, remote address and user agent, the serial is the UTC time it arrived then random hex: `20261028-073154Z-302c70`
-2. mails it to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line
-3. answers `200` with the serial
+2. saves its files under `REPORTS_DIR/<serial>/` at their paths, listed as `attachment:` lines in the `.log`
+3. mails the comments to `REPORT_EMAIL`, if set, with a `Reply-To` of the email on the `from:` line
+4. answers `200` with the serial
 
-Errors answer `405` (not a POST), `400` (empty), `413` (over 1 MB) or `500` (can't save or mail). If `REPORT_ERROR_PAGE` is set
-they redirect there instead, with the message as the query, and ReportWindow opens the page in the browser.
+Only ReportCGI takes `multipart/form-data` so far, `crash.py`, `crash.php` and `crash.js` take the text and the form.
+
+A file's path must be relative, of names made of letters, digits, `.`, `-` and `_`, other than `.` and `..`, so it's saved inside
+the report's folder. A report's lit issue is a lit repository in its folder, merge it into a project's with:
+
+    lit merge -path ~/Developer/Project -with REPORTS_DIR/<serial>
+
+Errors answer `405` (not a POST), `400` (empty, no comments, or an unsafe or repeated path), `413` (text over 1 MB, multipart over 20 MB)
+or `500` (can't save or mail). If `REPORT_ERROR_PAGE` is set they redirect there instead, with the message as the query, and
+ReportWindow opens the page in the browser.
 
 ## Configuration
 

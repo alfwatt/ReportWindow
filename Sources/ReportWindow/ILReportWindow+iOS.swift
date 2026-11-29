@@ -39,6 +39,10 @@ extension ILReportWindow {
         emailaddress.keyboardType = .emailAddress
         emailaddress.autocapitalizationType = .none
         emailaddress.autocorrectionType = .no
+        for field in [fullname, emailaddress] { // return moves from the name to the email, then to the comments
+            field.returnKeyType = .next
+            field.delegate = self
+        }
         let separator = UIView()
         separator.backgroundColor = .separator
         let fields = UIStackView(arrangedSubviews: [fullname, separator, emailaddress])
@@ -94,6 +98,7 @@ extension ILReportWindow {
     // MARK: - Platform
 
     func setTitles(report: String, headline: String, subhead: String, send: String, cancel: String? = nil) {
+        headlineText = headline
         navigationItem.title = headline // the headline is the title
         self.subhead.text = subhead
         self.send.title = send
@@ -169,6 +174,19 @@ extension ILReportWindow {
 
     func closeReport() {
         dismiss(animated: true)
+    }
+}
+
+extension ILReportWindow: UITextFieldDelegate {
+
+    public func textFieldShouldReturn(_ textField: UITextField) -> Bool {
+        if textField === fullname {
+            emailaddress.becomeFirstResponder()
+        }
+        else {
+            comments.becomeFirstResponder()
+        }
+        return false
     }
 }
 #endif

@@ -3,7 +3,16 @@
 import AppKit
 import ExceptionHandling
 
-extension ILReportWindow: NSWindowDelegate {
+extension ILReportWindow: NSWindowDelegate, NSTextFieldDelegate {
+
+    /// return in the name or email moves to the next field, rather than sending the report before it's written
+    public func control(_ control: NSControl, textView: NSTextView, doCommandBy commandSelector: Selector) -> Bool {
+        guard commandSelector == #selector(NSResponder.insertNewline(_:)), control === fullname || control === emailaddress else {
+            return false
+        }
+        window?.selectNextKeyView(control)
+        return true
+    }
 
     static let commentsAttributes: [NSAttributedString.Key: Any] = [
         .font: NSFont(name: "Menlo", size: 9) ?? NSFont.monospacedSystemFont(ofSize: 9, weight: .regular),
@@ -89,6 +98,15 @@ extension ILReportWindow: NSWindowDelegate {
             commentsScroll.heightAnchor.constraint(greaterThanOrEqualToConstant: 120),
             buttons.widthAnchor.constraint(equalTo: headline.widthAnchor)
         ])
+        // the window is built in code, so it has no key view loop: tab from the name to the email, the comments, then the buttons
+        fullname.nextKeyView = emailaddress
+        emailaddress.nextKeyView = comments
+        comments.nextKeyView = remember
+        remember.nextKeyView = cancel
+        cancel.nextKeyView = send
+        send.nextKeyView = fullname
+        fullname.delegate = self
+        emailaddress.delegate = self
         window.initialFirstResponder = fullname
         window.center()
     }
@@ -103,6 +121,7 @@ extension ILReportWindow: NSWindowDelegate {
 
     func setTitles(report: String, headline: String, subhead: String, send: String, cancel: String? = nil) {
         window?.title = report
+        headlineText = headline
         self.headline.stringValue = headline
         self.subhead.stringValue = subhead
         self.send.title = send

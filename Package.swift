@@ -17,7 +17,7 @@ func localOrRemote(_ name: String, url: String, from version: Version) -> Packag
 let package = Package(
     name: "ReportWindow",
     defaultLocalization: "en",
-    platforms: [.macOS(.v12), .iOS(.v17)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
         .library(name: "ReportWindow", type: .dynamic, targets: ["ReportWindow"])
     ],
