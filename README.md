@@ -42,7 +42,19 @@ titled 'Report Bug…' to its action:
 
     @IBAction func reportBug(_ sender: Any?)
 
-You can then test the framework and your CGI installation by holding down the following keys when calling `reportBug`:
+A SwiftUI `App` uses SwiftUI's own NSApplication whatever `NSPrincipalClass` says, so use `ILReporter` instead: start
+it when the app launches, and call its `reportBug()` from a 'Report Bug…' command. It reports uncaught exceptions and
+the last launch's crash; report errors with its `report(_:)`.
+
+    init() {
+        ILReporter.shared.start()
+    }
+
+    CommandGroup(after: .help) {
+        Button("Report Bug…") { ILReporter.shared.reportBug() }
+    }
+
+You can then test the framework and your CGI installation by holding down the following keys when calling `reportBug`, either one:
 
 - Option - Raise a Test Exception
 - Option + Shift - Raise a Handled Test Exception
