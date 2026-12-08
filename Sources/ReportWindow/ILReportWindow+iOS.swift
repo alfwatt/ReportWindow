@@ -76,11 +76,16 @@ extension ILReportWindow {
         form.translatesAutoresizingMaskIntoConstraints = false
         root.addSubview(form)
 
+        // the comments shrink above the keyboard; not required, since while the sheet slides up from below the window
+        // the window's keyboard guide is above the sheet's safe area, and the form stays in the sheet instead
+        let aboveKeyboard = form.bottomAnchor.constraint(equalTo: root.keyboardLayoutGuide.topAnchor)
+        aboveKeyboard.priority = .required - 1
         NSLayoutConstraint.activate([
             form.topAnchor.constraint(equalTo: root.safeAreaLayoutGuide.topAnchor),
             form.leadingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.leadingAnchor),
             form.trailingAnchor.constraint(equalTo: root.safeAreaLayoutGuide.trailingAnchor),
-            form.bottomAnchor.constraint(equalTo: root.keyboardLayoutGuide.topAnchor), // the comments shrink above the keyboard
+            aboveKeyboard,
+            form.bottomAnchor.constraint(lessThanOrEqualTo: root.bottomAnchor),
             fullname.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             emailaddress.heightAnchor.constraint(greaterThanOrEqualToConstant: 44),
             separator.heightAnchor.constraint(equalToConstant: 1 / UIScreen.main.scale),
