@@ -106,6 +106,10 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
     static let bundle = Bundle(for: ILReportWindow.self)
     #endif
 
+    /// ReportWindow's version, as in the release history in README.md and `CFBundleShortVersionString` in Info.plist,
+    /// which a Swift package leaves out: its `Bundle.module` is the resources bundle, which has no version
+    @objc public static let reportWindowVersion = "2.0.0"
+
     static func localized(_ key: String) -> String {
         bundle.localizedString(forKey: key, value: "", table: "ReportWindow")
     }
@@ -578,7 +582,7 @@ public final class ILReportWindow: ILReportWindowBase, URLSessionTaskDelegate, U
             text: reporterLine + comments, attachments: attachments,
             appName: info[kCFBundleNameKey as String] as? String ?? "", bundleIdentifier: Bundle.main.bundleIdentifier ?? "",
             appVersion: build.isEmpty || build == shortVersion ? shortVersion : "\(shortVersion) (\(build))",
-            reporterVersion: ILReportWindow.bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            reporterVersion: ILReportWindow.reportWindowVersion,
             osVersion: ProcessInfo.processInfo.operatingSystemVersionString, date: Date())
     }
 
